@@ -23,17 +23,17 @@ try {
     const { browserContextId } = await conn.send('Target.createBrowserContext'); // 保存を分ける（同時に撮っても混ざらない）
     const { targetId } = await conn.send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true });
     const p = await attach(conn, targetId);
-    await p.send('Runtime.enable');
+    await p.send('Runtime.enable'); let broke = false;
     const say = (m) => { console.log(`${q.name}：${m}`.slice(0, 900)); };
     conn.on((m) => {
       if (m.sessionId !== p.sessionId) return;
-      if (m.method === 'Runtime.exceptionThrown') { say(`× ${m.params.exceptionDetails.exception?.description ?? 'エラー'}`); process.exitCode = 1; }
+      if (m.method === 'Runtime.exceptionThrown') { broke = true; say(`× ${m.params.exceptionDetails.exception?.description ?? 'エラー'}`); process.exitCode = 1; }
       if (m.method === 'Runtime.consoleAPICalled' && /error|warn/.test(m.params.type)) say(m.params.args.map((a) => a.value ?? a.description).join(' '));
     });
     await p.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: dpr, mobile: W < 900 && H < 900 });
     await p.send('Page.navigate', { url: `http://localhost:${port}/?test=${encodeURIComponent(q.scene)}` });
     let ok = false;
-    for (let i = 0; i < 400 && !ok; i++) { await sleep(75); ok = await p.evaluate('window.__ready === true').catch(() => false); }
+    for (let i = 0; i < 400 && !ok && !broke; i++) { await sleep(75); ok = await p.evaluate('window.__ready === true').catch(() => false); }
     if (!ok) { say('× 開けない（window.__ready が true にならない）'); process.exitCode = 1; }
     if (q.js) { const r = await p.evaluate(q.js, { gesture: true }); if (r !== undefined && r !== null) say(typeof r === 'string' ? r : JSON.stringify(r)); }
     await sleep(q.ms);

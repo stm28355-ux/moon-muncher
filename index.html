@@ -3,13 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3a22a0">
 <title>月食い怪獣くうくう</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23ffe88a' stroke='%232a1838' stroke-width='3'/><circle cx='26' cy='24' r='9' fill='%23ff5a9e' stroke='%232a1838' stroke-width='3'/></svg>">
 <link rel="stylesheet" href="style.css">
 </head>
-<!-- 仮の画面。骨組み（どこに何を置くか）は入れていない。docs/plan.md の「画面の顔」を決めてから、ここに描く。
-     決めたら data-face に一言を書く（none のまま 0.2.0 に上げるとテストが止める） -->
-<body data-screen="start" data-face="none">
-<div id="app"></div>
+<body data-screen="title" data-face="怪獣映画のミニチュアセットが画面ぜんぶ。空の月が目当てで残り歩数。下は生中継のニュースの帯">
+<canvas id="stage" aria-label="撮影所のミニチュアセット"></canvas>
+<nav id="tools">
+  <button data-act="zukan" title="怪獣図鑑" aria-label="怪獣図鑑"><canvas data-art="@frog" width="44" height="44"></canvas></button>
+  <button data-act="help" title="遊び方" aria-label="遊び方">？</button>
+  <button data-act="settings" title="設定" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 4v16M12 4v16M19 4v16" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="5" cy="15" r="3.4" fill="#ffd23c"/><circle cx="12" cy="8" r="3.4" fill="#ffd23c"/><circle cx="19" cy="13" r="3.4" fill="#ffd23c"/></svg></button>
+</nav>
+<section id="bar">
+  <div id="wt"><small>体重</small><b></b></div>
+  <div id="news"><i>速報</i><p></p></div>
+  <button id="undo" data-act="undo"><svg viewBox="0 0 24 24" width="26" height="26"><path d="M9 5L3 11l6 6M4 11h10a6 6 0 0 1 0 9h-3" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>1歩もどす</span></button>
+  <button id="gulp" data-act="gulp"><s></s><b>まるのみ</b><span></span></button>
+</section>
+<section id="cut" hidden></section>
+<section id="camp" hidden></section>
+<section id="title"></section>
+<section id="end" hidden></section>
 <div id="dialog-root"></div>
 <script type="module" src="src/ui/main.js"></script>
 </body>

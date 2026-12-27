@@ -25,3 +25,11 @@ export const line = (name, desc, note = '') => `${name}：${desc}${note ? `。${
 
 // 大きい数：1万からは「○.○万」。小数1けたより下は切り捨てる（四捨五入だと、目当てにとどいていない数が、とどいた数と同じ字になる）
 export const man = (n) => (n < 10000 ? Math.floor(n).toLocaleString('ja-JP') : `${(Math.floor(n / 1000) / 10).toLocaleString('ja-JP')}万`);
+// 体重：g → kg → t → 万t → 億t → 兆t → 京t → 垓t。3けたで切り捨て（目当てにとどいていない数が、とどいた数と同じ字にならない）
+const UNITS = [[1e26, '垓t'], [1e22, '京t'], [1e18, '兆t'], [1e14, '億t'], [1e10, '万t'], [1e6, 't'], [1e3, 'kg'], [1, 'g']];
+export function weight(g) {
+  const [u, name] = UNITS.find(([v]) => g >= v * 0.99999) ?? [1, 'g']; const v = g / u + 1e-9;
+  const s = v >= 100 || u === 1 ? Math.floor(v) : Math.floor(v * 10) / 10;
+  if (s >= 1e8) return `${(Math.floor(s / 1e7) / 10).toLocaleString('ja-JP')}億${name}`; if (s >= 1e4) return `${(Math.floor(s / 1e3) / 10).toLocaleString('ja-JP')}万${name}`;
+  return `${s.toLocaleString('ja-JP')}${name}`;
+}

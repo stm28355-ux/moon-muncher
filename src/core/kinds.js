@@ -57,3 +57,10 @@ export const KAIJU = {
 };
 // 怪獣が盤に出る時の重さ（場所のはしごの、下から何割の所か。0＝start の半分、1＝一番重い食べ物）
 export const KAT = [0.02, 0.14, 0.27, 0.42, 0.57, 0.72];
+// 節の上に出す短い印（図と一緒に見る）
+const TAGS = { frog: (n) => `つまむ ${n}`, bee: (n) => `＋${p(0.12 * n)}`, snail: (n) => x(1 + 0.5 * n), pill: (n) => `同じ物 ${n + 1}`, rabbit: (n) => `後ろ もう${n}回`, mole: (n) => `いも ${n}`, hedgehog: (n) => `つまむ ${n + 2}`,
+  crab: (n) => `ちぎる ${n}`, puffer: (n) => `3回め ${x(1 + 2 * n)}`, octopus: (n) => `つまむほど ＋${p(0.08 * n)}`, goat: (n) => `まっすぐ ${x(1 + 0.8 * n)}`, bear: (n) => `口なら ${x(1 + n)}`, parrot: () => '前の まね',
+  bat: (n) => `つまめば ${x(1 + 0.8 * n)}`, elephant: (n) => `重い物 ${x(1 + 1.2 * n)}`, snake: (n) => `とぐろ ＋${p(0.06 * n)}`, peacock: (n) => `節の数 ＋${p(0.12 * n)}`, eagle: () => 'まっすぐ つまむ', turtle: (n) => `残り歩数 ＋${p(0.015 * n)}`,
+  phoenix: () => 'よみがえる', dragon: () => '先頭へ もどす', lizard: (n) => x(1 + 0.35 * n), alien: (n) => `吸いよせる ${n}`, jelly: (n) => `${n + 1}つに わける` };
+export const tagOf = (k, n = 1) => TAGS[k](n);
+export const areasOf = (k) => Object.entries(AREAS).filter(([, a]) => a.kaiju.includes(k)).map(([id]) => id);

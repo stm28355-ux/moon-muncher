@@ -31,7 +31,7 @@ export function enter(p, area) {
   s.items = L.items; s.nid = L.nid;
   s.path = Array.from({ length: s.body.length + 1 }, () => ({ x: L.start.x, y: L.start.y }));
   s.seed = L.seed; s.next = A.drop ? plan(s) : null;
-  s.begin = { ...s, begin: undefined, route: p.route }; // 「この場所をもう一度」のための始まりの形
+  s.moves = []; s.begin = { ...s, begin: undefined, route: p.route }; // 「この場所をもう一度」のための始まりの形
   return s;
 }
 
@@ -81,14 +81,24 @@ const clone = (s) => ({ ...s, items: s.items.map((i) => ({ ...i })), body: s.bod
 // 1手。入力：'u' 'd' 'l' 'r'・'gulp'（まるのみ）・'tail'（しっぽをかじる）・['go', 場所]・['order', 並び]・'retry'
 export function act(s, a) {
   if (Array.isArray(a)) return a[0] === 'go' ? go(s, a[1]) : a[0] === 'order' ? order(s, a[1]) : s;
-  if (DIRS[a]) return canStep(s, a) ? step(s, a) : s;
+  if (DIRS[a]) return canStep(s, a) ? note(step(s, a), a) : s;
   if (a === 'gulp') return gulp(s);
-  if (a === 'tail') return tail(s);
+  if (a === 'tail') return canTail(s) ? note(tail(s), a) : s;
+  if (a === 'undo') return undo(s);
   if (a === 'sleep') return s.phase === 'field' && s.steps <= 0 && !canGulp(s) ? { ...s, phase: 'sleep', log: [] } : s;
   if (a === 'retry') return s.phase === 'sleep' || s.phase === 'field' ? { ...s.begin, begin: s.begin, route: [...s.begin.route, s.area], log: [], stats: { ...s.stats, retry: s.stats.retry + 1 } } : s;
   return s;
 }
 export const canAct = (s, a) => act(s, a) !== s;
+// 1手もどす：この場所の始まりから、最後の1手を抜いてやり直した形
+const note = (q, a) => { q.moves = [...q.moves, a]; return q; };
+export const canUndo = (s) => s.phase === 'field' && s.moves.length > 0;
+function undo(s) {
+  if (!canUndo(s)) return s;
+  let q = { ...s.begin, begin: s.begin, route: s.route };
+  for (const a of s.moves.slice(0, -1)) q = act(q, a);
+  return { ...q, log: [], stats: { ...q.stats, retry: s.stats.retry } };
+}
 
 function step(p, d) {
   const s = clone(p);
@@ -227,4 +237,14 @@ function order(s, idx) {
   return { ...s, body: idx.map((i) => s.body[i]), log: [] };
 }
 
-export const nextTask = (s) => ({ text: '月をまるのみする', left: s.steps });
+// 今やること。画面の速報の帯に出す
+export function nextTask(s) {
+  const A = areaOf(s), last = s.stage === TIERS.length - 1, what = last ? '月' : A.name;
+  if (s.phase === 'camp') return { id: 'camp', text: '次に食べに行く場所をえらぶ。節は、引っぱって並べかえられる' };
+  if (canGulp(s)) return s.steps > 0 && last ? { id: 'more', text: '月をまるのみできる！ まだ食べて、もっと重くなってもいい' } : { id: 'gulp', text: `${what}を まるごと まるのみできる！` };
+  if (s.steps <= 0) return { id: 'stop', text: '月がしずんだ' };
+  if (!s.stage && !s.turn) return { id: 'first', text: 'どんどん食べて、あの月をまるのみしよう。となりのマスを押すと、1歩すすむ' };
+  if (!s.body.length) return { id: 'kaiju', text: '輪の光る怪獣を食べると、体の節になって生える' };
+  if (!s.stage && s.stats.grabs === 0) return { id: 'work', text: '何か食べると、ふくらみが節を通って、節が働く' };
+  return { id: 'eat', text: `${what}をまるのみするには、あと`, need: A.goal - s.size };
+}
