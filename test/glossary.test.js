@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GLOSSARY } from '../src/ui/glossary-data.js';
-import { ACTS } from '../src/core/game.js';
+import { KAIJU } from '../src/core/kinds.js';
 
 const items = GLOSSARY.flatMap((g) => g.items);
 
@@ -16,6 +16,7 @@ test('先頭は遊びのひとまわり', () => {
   assert.equal(items[0].id, 'cycle');
 });
 
-test('行動は全部、用語集にある', () => {
-  for (const a of Object.values(ACTS)) assert.ok(items.some((it) => it.name === a.name), a.name);
+test('画面に出る言葉は、用語集にある', () => {
+  for (const n of ['節', 'つまむ', 'まるのみ', 'しっぽをかじる', 'ならべかえ']) assert.ok(items.some((it) => it.name === n), n);
+  for (const k of Object.values(KAIJU)) assert.ok(k.say(1).length <= 46, `${k.name}：説明が長い（${k.say(1).length}字）`);
 });

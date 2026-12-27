@@ -66,9 +66,9 @@ export function makeView(canvas) {
     for (const it of e.got) { const o = D.items.get(it.id); const from = G.at(it.x, it.y); D.items.delete(it.id); const k = it.k ? `@${it.k}` : it.t, sz = from.k * (0.6 + 0.45 * rank(it.size, s.area)); void o; fx.fly({ from: { x: from.x, y: from.y }, to: { x: at.x, y: at.y - at.k * 0.3 }, high: 40, ms: 240, draw: (c, v) => stamp(c, k, v.x, v.y, sz * (1 - v.k * 0.55), { rot: v.k * 5 }) }); }
     for (const it of e.tear ?? []) { const o = D.items.get(it.id); if (o) { o.size = it.size; o.hit = 1; } puff(G.at(it.x, it.y), 5, '#ffd23c'); }
     for (const it of e.put ?? []) D.items.set(it.id, { it, x: it.x, y: it.y, size: it.size, a: 1, z: 1, fall: 0.6 });
-    const r = e.v1 / e.v0; let t = '';
-    if (r > 1.004) t = `×${r >= 100 ? Math.round(r) : r.toFixed(1)}`; else if (e.loop) t = 'もどす'; else if (e.split) t = `${e.split}つに`; else if (KAIJU[e.k].group === 'つなぐ' && e.k !== 'parrot') t = 'もう一回';
-    if (t && m < 60) fx.add({ x: at.x, y: at.y - at.k * 0.95 - (m % 3) * 9, vy: -42, ms: 640, draw: (c, v) => { c.globalAlpha = v.out; word(c, t, v.x, v.y, Math.min(30, G.cw * 0.27) * (1 + Math.max(0, 0.4 - v.k * 4)), { fill: r >= 3 ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; } });
+    const plus = ['bee', 'octopus', 'snake', 'turtle', 'pill'].includes(e.as ?? e.k); const r = plus ? 1 + (e.v1 - e.v0) / D.size : e.v1 / e.v0; let t = '';
+    if (plus && e.v1 > e.v0) t = `＋${weight(e.v1 - e.v0)}`; else if (r > 1.004) t = `×${r >= 100 ? Math.round(r) : r.toFixed(1)}`; else if (e.loop) t = 'もどす'; else if (e.split) t = `${e.split}つに`; else if (KAIJU[e.k].group === 'つなぐ' && e.k !== 'parrot') t = 'もう一回';
+    if (t && m < 60) fx.add({ x: at.x, y: at.y - at.k * 0.95 - (m % 3) * 9, vy: -42, ms: 640, draw: (c, v) => { c.globalAlpha = v.out; word(c, t, v.x, v.y, Math.min(30, G.cw * 0.27) * (1 + Math.max(0, 0.4 - v.k * 4)), { fill: r >= (plus ? 1.5 : 3) ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; } });
   }
   function total(e, ratio) {
     const h = headAt(), hot = ratio >= 1; play(hot ? 'big' : 'gain'); if (hot && !calm) fx.shake(Math.min(12, 4 + ratio * 1.5));

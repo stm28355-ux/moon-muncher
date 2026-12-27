@@ -19,7 +19,7 @@ import { prefersCalm } from './fx.js';
 import { makeView, stamp } from './view.js';
 import { JP_FONT, tab, word } from './letters.js';
 import { INK, el as oval, f, l, pt } from './art/pen.js';
-import { mini } from './art/set.js';
+import { mini, moonAt } from './art/set.js';
 import { ending, title } from './poster.js';
 
 const $ = (q) => document.querySelector(q);
@@ -230,6 +230,14 @@ startMenu({ on: () => (screen === 'title' ? $('#title') : screen === 'end' ? $('
 addEventListener('resize', () => { if (screen === 'camp') { layoutParade(); placer.snap(); } });
 window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
 window.__view = view; window.__state = () => s;
+if (TEST) window.__go = (name) => { closeDialog('test'); view.skip(); after = SCENES[name].setup() ?? null; runResume(s); after?.(); };
+// 確かめの道具が、canvas の中の物の場所を知るため（tools/ops.mjs）
+window.__spots = () => {
+  if (screen === 'camp') { const q = row(), o = {}; s.body.forEach((b, i) => { const x = q.x0 + (i + 1) * q.w, p = placer.at(b.k, x, q.y); o[`節${i + 1}`] = { x: p.x, y: p.y - q.w * 0.3, w: q.w * 0.7, h: q.w * 0.7 }; o[`節${i + 1}の印`] = { x: p.x, y: p.y + q.w * 0.17, w: 60, h: 18 }; }); return o; }
+  const G2 = view.G, d = Object.values(view.look4).filter((q) => q.ok).sort((a, z) => z.gain - a.gain)[0], o = {}; if (d) { const p = G2.at(d.x, d.y); o.となり = { x: p.x, y: p.y - p.k * 0.25, w: p.k * 0.9, h: p.k * 0.62 }; o.となりの札 = { x: p.x, y: p.y + p.k * 0.05, w: p.k, h: 20 }; }
+  const h = G2.at(s.path[0].x, s.path[0].y); o.くうくう = { x: h.x, y: h.y - h.k * 0.4, w: h.k, h: h.k }; const mo = moonAt(G2, s.steps / (AREAS[s.area].steps + 6)); o.月 = { x: mo.x, y: Math.min(mo.y, G2.y0 - 24), w: mo.r * 2, h: mo.r * 2 };
+  s.body.forEach((b, i) => { const c = s.path[i + 1], p = G2.at(c.x, c.y); o[`節${i + 1}`] = { x: p.x, y: p.y - p.k * 0.3, w: p.k * 0.8, h: p.k * 0.8 }; }); return o;
+};
 window.__ready = true;
 
 let saveIn = 5000;

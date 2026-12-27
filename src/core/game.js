@@ -27,7 +27,7 @@ export function newGame(seed = 1) {
 export function enter(p, area) {
   const A = AREAS[area];
   const s = { ...p, area, phase: 'field', steps: A.steps + (p.carry ?? 0), carry: 0, turn: 0, dir: null, run: 0, log: [], route: [...p.route, area], size: Math.max(p.size, A.start) };
-  const L = layout(s.seed + p.stage * 977 + area.length * 31, area, s.nid);
+  const L = layout(s.seed + p.stage * 977 + area.length * 31, area, s.nid, p.route);
   s.items = L.items; s.nid = L.nid;
   s.path = Array.from({ length: s.body.length + 1 }, () => ({ x: L.start.x, y: L.start.y }));
   s.seed = L.seed; s.next = A.drop ? plan(s) : null;
@@ -35,7 +35,16 @@ export function enter(p, area) {
   return s;
 }
 
-export function layout(seed, area, nid = 1) {
+// 盤に出る怪獣6匹。植木ばちは、2種＋よそから3匹＋もう1匹。ほかは、その場所の3種＋うち2種がもう1匹（育つ）＋よそから1匹。よそから来るのは、通らなかった場所の怪獣が先
+const mix = (l, next) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export function cast(area, route, next) {
+  const A = AREAS[area], all = Object.entries(AREAS), kin = (ok) => all.filter(ok).flatMap(([, q]) => q.kaiju);
+  const own = mix(A.kaiju, next).slice(0, A.tier ? 3 : 2), missed = kin(([id, q]) => q.tier < A.tier && q.tier > 0 && !route.includes(id));
+  let far = mix(A.tier === 0 ? kin(([, q]) => q.tier === 1) : missed, next); if (far.length < 3) far = [...far, ...mix(kin(([, q]) => q.tier < A.tier), next).filter((k) => !far.includes(k))];
+  if (A.tier === 0) return [...mix([...own, far[0]], next), ...mix([far[1], far[2], own[0]], next)];
+  const two = [...own, ...far].slice(0, 3); return [...mix(two, next), ...mix([two[0], two[1], far.find((k) => !two.includes(k))], next)];
+}
+export function layout(seed, area, nid = 1, route = []) {
   const A = AREAS[area];
   let r; const next = () => { [r, seed] = rand(seed); return r; };
   const start = { x: 1 + Math.floor(next() * 3), y: 1 + Math.floor(next() * (H - 2)) };
@@ -48,10 +57,7 @@ export function layout(seed, area, nid = 1) {
     const [c] = free.splice(best, 1);
     items.push({ id: nid++, x: c.x, y: c.y, ...o });
   };
-  const old = Object.values(AREAS).filter((a) => a.tier < A.tier).flatMap((a) => a.kaiju);
-  const ks = [...A.kaiju, ...A.kaiju];
-  if (old.length) { ks[1 + A.kaiju.length] = old[Math.floor(next() * old.length)]; ks[A.kaiju.length] = old[Math.floor(next() * old.length)]; }
-  for (let i = A.kaiju.length - 1; i > 0; i--) { const j = Math.floor(next() * (i + 1)); [ks[i], ks[j]] = [ks[j], ks[i]]; }
+  const ks = cast(area, route, next);
   // はしご：lo（start の半分）から hi（一番重い食べ物）まで。k は 0〜1 の所
   const lo = Math.log(A.start * 0.45), hi = Math.log(A.foods.at(-1)[2] * 1.2), w = (k) => Math.exp(lo + (hi - lo) * k);
   ks.slice(0, KAT.length).forEach((k, i) => put({ k, size: round(w(KAT[i])), ...(A.kmove?.[i % 3] ? { mv: A.kmove[i % 3] } : {}) }, 2 + i * 1.8));

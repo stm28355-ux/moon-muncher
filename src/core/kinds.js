@@ -4,11 +4,11 @@ export const KG = 1e3, T = 1e6, MAN = 1e10, OKU = 1e14, CHO = 1e18, KEI = 1e22; 
 // 場所。start：入った時の重さ、goal：場所ごとの重さ（自分がこれより重くなると、場所ごとまるのみ）、steps：歩ける数
 // foods：[絵の鍵, 名前, およその重さ]。軽い順。数は layout が、はしごの形に置く
 export const AREAS = {
-  pot: { name: '植木ばち', tier: 0, start: 10, goal: 8 * KG, steps: 24, n: 34, kaiju: ['frog', 'bee', 'snail', 'pill'],
+  pot: { name: '植木ばち', tier: 0, start: 10, goal: 8 * KG, steps: 28, n: 34, kaiju: ['frog', 'bee', 'snail', 'pill'],
     foods: [['seed', 'たね', 5], ['cherry', 'さくらんぼ', 10], ['ichigo', 'いちご', 28], ['mush', 'きのこ', 80], ['potato', 'じゃがいも', 220], ['tulip', '花', 600], ['can', 'じょうろ', 1800]] },
-  yard: { kmove: ['flee', '', ''], name: 'にわ', tier: 1, start: 8 * KG, goal: 300 * T, steps: 23, n: 38, kaiju: ['rabbit', 'mole', 'hedgehog'],
+  yard: { kmove: ['flee', '', ''], name: 'にわ', tier: 1, start: 8 * KG, goal: 300 * T, steps: 26, n: 38, kaiju: ['rabbit', 'mole', 'hedgehog'],
     foods: [['ball', 'ボール', 4 * KG], ['gnome', '石のこびと', 12 * KG], ['bike', '自転車', 40 * KG], ['bench', 'ベンチ', 150 * KG], ['car', '車', 1.2 * T], ['tree', '木', 9 * T], ['house', '家', 60 * T]] },
-  sand: { drop: { every: 4, n: 3, t: 0, up: 3, row: 'shore' }, name: '砂はま', tier: 1, start: 8 * KG, goal: 300 * T, steps: 23, n: 38, kaiju: ['crab', 'puffer', 'octopus'],
+  sand: { drop: { every: 4, n: 3, t: 0, up: 3, row: 'shore' }, name: '砂はま', tier: 1, start: 8 * KG, goal: 300 * T, steps: 26, n: 38, kaiju: ['crab', 'puffer', 'octopus'],
     foods: [['shell', '大きな貝', 4 * KG], ['melon', 'すいか', 11 * KG], ['parasol', 'パラソル', 35 * KG], ['boat', 'ボート', 200 * KG], ['palm', 'やしの木', 1.5 * T], ['yacht', 'ヨット', 10 * T], ['light', '灯台', 70 * T]] },
   town: { move: { train: [1, 0, 1] }, kmove: ['flee', '', ''], name: 'まち', tier: 2, start: 300 * T, goal: 5000 * MAN, steps: 23, n: 38, kaiju: ['bat', 'elephant', 'snake'],
     foods: [['train', '電車', 150 * T], ['shop', '商店', 500 * T], ['tower', '鉄塔', 3500 * T], ['bill', 'ビル', 2.5 * MAN], ['bridge', '橋', 15 * MAN], ['stadium', '球場', 90 * MAN], ['dam', 'ダム', 700 * MAN]] },
@@ -63,4 +63,5 @@ const TAGS = { frog: (n) => `つまむ ${n}`, bee: (n) => `＋${p(0.12 * n)}`, s
   bat: (n) => `つまめば ${x(1 + 0.8 * n)}`, elephant: (n) => `重い物 ${x(1 + 1.2 * n)}`, snake: (n) => `とぐろ ＋${p(0.06 * n)}`, peacock: (n) => `節の数 ＋${p(0.12 * n)}`, eagle: () => 'まっすぐ つまむ', turtle: (n) => `残り歩数 ＋${p(0.015 * n)}`,
   phoenix: () => 'よみがえる', dragon: () => '先頭へ もどす', lizard: (n) => x(1 + 0.35 * n), alien: (n) => `吸いよせる ${n}`, jelly: (n) => `${n + 1}つに わける` };
 export const tagOf = (k, n = 1) => TAGS[k](n);
+// 出る場所。ほかの場所にも、たまにまぎれこむ（game.js の cast）
 export const areasOf = (k) => Object.entries(AREAS).filter(([, a]) => a.kaiju.includes(k)).map(([id]) => id);

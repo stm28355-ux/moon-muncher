@@ -21,7 +21,7 @@ export function watch(mem, before, input, list = FEATURES) {
 }
 // 今知らせる文（なければ null）。一度に1つだけ、一番長く気付かれていない物
 export function nudge(mem, s, list = FEATURES) {
-  const l = list.filter((f) => (mem[f.id] ?? 0) >= f.wait && (f.id === 'order' ? s.body?.length > 1 : f.can(s))).sort((a, b) => mem[b.id] - mem[a.id]);
+  const l = list.filter((f) => (mem[f.id] ?? 0) >= f.wait && f.can(s)).sort((a, b) => mem[b.id] - mem[a.id]);
   return l[0] ?? null;
 }
 // 使えたのに、一度も使わなかった物

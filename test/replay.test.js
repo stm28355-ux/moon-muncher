@@ -1,13 +1,13 @@
 // 遊んだ回の記録：種と手から、画面で遊んだのと同じ形に組み立て直せるか。使っていない仕組みを数えられるか。
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTS, act, newGame } from '../src/core/game.js';
+import { act, newGame } from '../src/core/game.js';
 import { digest, inputs, newRun, push, rebuild } from '../src/core/replay.js';
 import { FEATURES, nudge, unused, watch } from '../src/core/features.js';
 import { read } from '../tools/replay.mjs';
 
 const play = (seed, list, s = newGame(seed), run = newRun({ seed })) => { for (const x of list) { s = act(s, x); push(run, x); } run.end = digest(s); return { s, run }; };
-const ids = Object.keys(ACTS);
+const ids = ['r', 'd', 'r', 'u', 'undo', 'd', 'l'];
 const mixed = Array.from({ length: 60 }, (_, i) => ids[(i * 7 + (i >> 2)) % ids.length]);
 
 test('種と手から、同じ形に組み立て直せる（文字列にして戻しても）', () => {
@@ -27,7 +27,7 @@ test('途中から始めた回（読み込んだ保存）も、組み立て直�
 
 test('手が1つ抜けたら、合わないと分かる', () => {
   const { run } = play(1, mixed);
-  run.in[1] += 1;
+  run.in.splice(0, 2);
   assert.equal(read(run).same, false);
 });
 
