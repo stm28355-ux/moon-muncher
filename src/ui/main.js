@@ -17,7 +17,7 @@ import { makePlacer } from './place.js';
 import { nudge, watch } from '../core/features.js';
 import { prefersCalm } from './fx.js';
 import { makeView, stamp } from './view.js';
-import { JP_FONT, tab, word } from './letters.js';
+import { JP_FONT, ROLE, tab, word } from './letters.js';
 import { INK, el as oval, f, l, pt } from './art/pen.js';
 import { mini, moonAt } from './art/set.js';
 import { ending, title } from './poster.js';
@@ -154,7 +154,7 @@ function drawParade(c, t) {
   let cur = -1; const pop = []; if (show) { let tt = show.t; const st = show.ev.length > 14 ? 1900 / show.ev.length : 150; show.ev.forEach((e, k) => { const a = tt - k * st; if (a >= 0 && a < st) cur = e.i; if (a >= 0 && a < 620) { const r = e.v1 / e.v0, x = r > 1.004 ? `×${r >= 100 ? Math.round(r) : r.toFixed(1)}` : e.got.length ? `つまむ` : ''; if (x) pop.push([e.i, x, a / 620, r >= 3]); } }); if (tt > show.ev.length * st + 80) pop.push([-1, `${(show.ratio + 1).toFixed(1)}倍`, 0, true]); }
   const low = q.w < 100 && parade.getBoundingClientRect().bottom - q.y - q.w * 0.17 > 32; // せまい画面では、節の印を2段にずらす（下にすき間がある時だけ）
   s.body.forEach((o, i) => { const p = at[i], z = q.w * 0.76 * (1 + 0.1 * p.lift + (cur === i ? 0.2 : 0)); if (cur === i) f(c, oval(p.x, p.y - q.w * 0.28, z * 0.62), 'rgba(255,240,140,.8)'); if (picked === o.k) l(c, oval(p.x, p.y + 2, q.w * 0.46, q.w * 0.16), 4, '#ff4a9a'); stamp(c, `#${o.k}`, p.x, p.y - 8 * p.lift, z); if (o.lv > 1) word(c, `${o.lv}`, p.x + z * 0.36, p.y - 4, q.w * 0.22, { fill: '#ffd23c' });
-    tab(c, tagOf(o.k, o.lv), p.x, p.y + q.w * 0.17 + (low && i % 2 ? 17 : 0), Math.max(low ? 10.5 : 9.5, Math.min(15, q.w * 0.098)), INK, '#fff', 0); });
+    tab(c, tagOf(o.k, o.lv), p.x, p.y + q.w * 0.17 + (low && i % 2 ? 17 : 0), Math.max(low ? 10.5 : 9.5, Math.min(15, q.w * 0.098)), ROLE[KAIJU[o.k].group], '#fff', 0); });
   view.drawKuu(q.x0, hy + q.w * 0.05, q.w * 0.98, { open: show && show.t < 0 ? 0.8 : 0.05, dir: 'l', blink: t % 3600 < 130 });
   for (const [i, x, k, hot] of pop) { const px = i < 0 ? q.x0 : at[i].x; c.globalAlpha = i < 0 ? 1 : Math.min(1, (1 - k) * 3); word(c, x, px, (i < 0 ? hy : at[i].y) - q.w * (i < 0 ? 0.95 : 0.8 + k * 0.1), q.w * (i < 0 ? 0.24 : 0.2), { fill: hot ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; }
   if (n) tab(c, 'ためし食い', q.x0, hy + q.w * 0.17, Math.max(9, Math.min(15, q.w * 0.098)), '#d81e5a', '#fff', 0);

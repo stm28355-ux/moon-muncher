@@ -93,6 +93,7 @@ body:not([data-screen=title]) #title { display: none; }
 .zk .set button.got { background: #ffe9a0; } .zk .set button[aria-current] { box-shadow: 0 0 0 4px var(--pink); }
 .zk .set button:hover { background: #fff; } .zk .set canvas { width: 100%; height: 100%; display: block; }
 .zk .one { background: #fff; border: 3px solid var(--ink); border-radius: 8px; padding: 10px 14px; overflow: auto; }
+.zk .all h3 b { color: #fff; padding: 2px 10px; margin-right: 8px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .zk .one .pair { display: flex; justify-content: center; } .zk .one canvas { width: 116px; height: 116px; }
 .zk .one h3 { margin: 0; font: 900 22px/1.2 var(--num); } .zk .one p { margin: 6px 0 0; line-height: 1.5; } .zk .one em { font-style: normal; font: 900 15px/1 var(--num); background: var(--pink); color: #fff; padding: 4px 10px; display: inline-block; border-radius: 4px; }
 .gl { display: grid; grid-template-columns: 210px 1fr; gap: 18px; height: 100%; min-height: 0; }
