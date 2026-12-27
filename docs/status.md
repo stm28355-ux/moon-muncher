@@ -14,12 +14,10 @@
 まっすぐ 17%・全部盛り 15%・1種類 5%・押すだけ 0%・やり直す 90%・手がかり 40%・はじめて 0%・おぼえた 27%・上手 97% が月まで。場所1の通過は、手がかり 98%・まっすぐ 83%。
 単調さ：60回をまとめると「ずっと続く作業」78%。カエラ・ダンゴロン・ミツバドン（植木ばちの怪獣）が最後まで一番きく。→ 植木ばちの顔ぶれを種ごとに変える・1回ごとに数える、の2つで直す途中。
 
-## 次にやること（14:55 書きかえ）
+## 次にやること（15:46 書きかえ）
 
-下請けの確かめ1回目（28件。scratchpad の report1/報告.md）は、全部直した。直した所の一覧は docs/decisions.md の頭と git log。
-5時間枠が 86% なので、下請け2回目は 15:40 に枠が戻ってから出す（1回で約10%）。
+15:40 に5時間枠が0%に戻った（次は 20:40）。週 79%（22:00 に戻る）。下請けの確かめ2回目を 15:45 に出した（xhigh、写しは scratchpad/look2、報告は scratchpad/report2/報告.md）。
 
-1. 4つの大きさの写真を目で見る（scratchpad/shots。窓が縦に流れるのは、スマホの遊び方・図鑑・設定だけで、中で流せる）
-2. 下請け2回目（xhigh。HEAD の写しを scratchpad/look2 に作り、直した所の一覧を渡す。report2/報告.md に書かせる）→ 再現して直す
-3. 採点 U1〜U14（plan.md）・ボットの表（`node tools/bot.mjs --seeds 60 --short > a.txt; node scratchpad/bots.mjs a.txt`）・`npm run gains`・単調さ（41%・44% に書きかえ）→ sheet.html と tools/worth.mjs の片づけ（worth は残すなら README に1行）・README（feel.mjs を足す）→ 履歴に PC のユーザー名がないか → 1.0.0
-4. GitHub 公開（Pages は main の /）→ 公開ページと CI を見る → ふり返り・成績表・顔の一覧（`顔を並べる.mjs --add`）・企画の棚・手順書・記憶
+1. 報告が届いたら、1件ずつ再現してから直す
+2. 採点 U1〜U14 と「初めて見る目の確かめ」（plan.md）・ボットの表（`node tools/bot.mjs --seeds 300 --short > a.txt; node scratchpad/bots.mjs a.txt`）・`npm run gains`・単調さ・`npm run ui`・全部の写真 → sheet.html を消す → README → 履歴に PC のユーザー名がないか（status.md・plan.md の書き方も）→ 1.0.0
+3. GitHub 公開（Pages は main の /）→ 公開ページと CI を見る → ふり返り・成績表・顔の一覧（`顔を並べる.mjs --add`）・企画の棚・手順書・記憶
