@@ -188,8 +188,9 @@ function openSettings() {
     on('mute', 'change', (e) => { settings.mute = e.target.checked; keep(); }); on('calm', 'change', (e) => { settings.calm = e.target.checked; view.setCalm(settings.calm); keep(); });
     on('export', 'click', () => { io.value = exportText(s); io.select(); });
     on('import', 'click', () => { try { const q = importText(io.value); view.skip(); closeDialog('import'); runResume(q); begin(q, { cold: true }); } catch (err) { io.value = ''; io.placeholder = err.message; } });
-    on('playlog', 'click', exportPlaylog); on('retry2', 'click', () => { closeDialog('retry'); if (s.moves.length) input('retry'); });
-    const twice = (q, text, fn) => { let armed = -1e9; const b = el.querySelector(`[data-act=${q}]`); b?.addEventListener('click', () => { if (performance.now() - armed > 3000) { armed = performance.now(); b.textContent = text; return; } fn(); }); };
+    on('playlog', 'click', exportPlaylog);
+    const twice = (q, text, fn) => { let armed = -1e9; const b = el.querySelector(`[data-act=${q}]`); b?.addEventListener('click', () => { if (performance.now() - armed > 3000) { armed = performance.now(); if (q !== "reset") b.style.width = `${b.getBoundingClientRect().width}px`; b.textContent = text; return; } fn(); }); }; // となりのボタンが動かないよう、幅は変えない
+    twice('retry2', 'もう一度押す', () => { closeDialog('retry'); if (s.moves.length) input('retry'); });
     twice('reset', 'もう一度押すと消える', () => { wipe(); rec = { counts: {}, max: {}, playSec: 0, laps: [], miss: {}, seen: [], wins: 0 }; saveRecords(rec); s = null; closeDialog('reset'); fresh(); view.set(s); go('title'); });
   } });
 }

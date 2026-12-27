@@ -59,6 +59,7 @@ const GROUPS = {
     const t1 = await st('s.turn'); for (const i of [15, 13, 14, 12]) { await press(i); await calm(); } ok('コントローラーの十字で歩ける', (await st('s.turn')) > t1);
   },
   消す: async ({ p, open, click, has, st, key, mouse, spot, calm }) => {
+    await open('?test=yard'); await key('ArrowRight'); await calm(); const m0 = await st('s.moves.length'); await click('[data-act=settings]'); const x0 = await p.evaluate('document.querySelector(".dlg [data-act=title]").getBoundingClientRect().x'); await click('.dlg [data-act=retry2]'); ok('始めからやりなおすは、1回押しただけでは戻らない（となりも動かない）', (await st('s.moves.length')) === m0 && x0 === await p.evaluate('document.querySelector(".dlg [data-act=title]")?.getBoundingClientRect().x')); await click('.dlg [data-act=retry2]'); await calm(); ok('2回押すと、場所の始めにもどる', m0 > 0 && (await st('s.moves.length')) === 0);
     await open('?test=settings'); await p.evaluate('document.querySelector("[data-io]").value = "こわれた字"; 1'); await click('[data-act=import]'); ok('こわれた字を読み込むと、日本語で言う', (await p.evaluate('document.querySelector("[data-io]").placeholder')).startsWith('読み込めない'));
     await open('?test=start'); await click('#title [data-act=settings]'); await click('[data-act=reset]'); ok('全部消すは1回では効かない', await has('.dlg')); await click('[data-act=reset]'); ok('2回目で消えて、ポスターへ', !(await has('.dlg')) && (await p.evaluate('document.body.dataset.screen')) === 'title');
   },
