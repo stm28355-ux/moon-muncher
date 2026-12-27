@@ -31,8 +31,8 @@ export const setMax = (r, k, v) => { r.max[k] = Math.max(r.max[k] ?? 0, v); };
 
 export const exportText = (s) => JSON.stringify({ game: ID, ...s });
 export function importText(text) {
-  const o = JSON.parse(text);
-  if (o.game !== ID || o.v !== SAVE_VERSION) throw new Error('このゲームの書き出しではありません');
+  let o; try { o = JSON.parse(text); } catch { throw new Error('読み込めない文字列です。書き出した文字列を、全部はってください'); }
+  if (o?.game !== ID || o.v !== SAVE_VERSION) throw new Error('このゲームの書き出しではありません');
   delete o.game;
   return o;
 }
