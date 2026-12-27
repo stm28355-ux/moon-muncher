@@ -21,6 +21,8 @@
 | `npm run serve` | 確かめ用のサーバー（http://localhost:5300/、`?test=場面名` で場面から始める） |
 | `npm run bot` | 通しのボット（遊びの区切りごとの手数。`--mono` で単調さの記録） |
 | `node tools/shots.mjs <フォルダ>` | 全部の場面を4つの大きさで撮り、はみ出しを測る |
+| `node tools/feel.mjs` | 手ごたえを場所ごとに測る（差のない選び・連鎖の長さ・残りの歩数・右左の得） |
+| `node tools/worth.mjs` | 節の値打ちを1匹ずつ測る（前・中・後ろに足した時の伸び） |
 | `npm run ui` | よくやる操作（`tools/ops.mjs`）の手数・近さ・ずれ・つまんだ時のとびを測り、`docs/plan.md` の「画面の採点」に書く |
 | `node tools/snap.mjs <出力> "場面@@押す式"` | 1枚・何枚かだけ、押してから撮る |
 | `npm run gains` | 書いてある得（`src/core/gains.js`）を「有り ÷ 無し」で測り、`docs/plan.md` に書く |
