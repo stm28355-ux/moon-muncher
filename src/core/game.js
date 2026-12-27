@@ -17,6 +17,12 @@ export const SEGMENT = '場所';
 export const segmentOf = (s) => s.stage;
 export const isOver = (s) => s.phase === 'end' || s.phase === 'sleep';
 export const areaOf = (s) => AREAS[s.area];
+// となりのマス。宇宙は、はしから反対のはしへ抜けられる。盤の外なら null
+export function ahead(s, d) {
+  let x = s.path[0].x + DIRS[d][0], y = s.path[0].y + DIRS[d][1];
+  if (areaOf(s).wrap) { x = (x + W) % W; y = (y + H) % H; }
+  return inside(x, y) ? { x, y } : null;
+}
 
 export function newGame(seed = 1) {
   return enter({ v: SAVE_VERSION, seed, stage: 0, size: AREAS.pot.start, body: [], extra: 0, route: [], nid: 1,
@@ -29,7 +35,7 @@ export function enter(p, area) {
   const s = { ...p, area, phase: 'field', steps: A.steps + (p.carry ?? 0), carry: 0, turn: 0, dir: null, run: 0, log: [], route: [...p.route, area], size: Math.max(p.size, A.start) };
   const L = layout(s.seed + p.stage * 977 + area.length * 31, area, s.nid, p.route);
   s.items = L.items; s.nid = L.nid;
-  s.path = Array.from({ length: s.body.length + 1 }, () => ({ x: L.start.x, y: L.start.y }));
+  s.path = Array.from({ length: s.body.length + 1 }, (_, i) => ({ x: L.start.x - i, y: L.start.y })); // 体は、左の台の外から入ってくる
   s.seed = L.seed; s.next = A.drop ? plan(s) : null;
   s.moves = []; s.begin = { ...s, begin: undefined, route: p.route }; // 「この場所をもう一度」のための始まりの形
   return s;
@@ -74,14 +80,17 @@ export function layout(seed, area, nid = 1, route = []) {
 }
 export const round = (v) => { if (v <= 0) return 0; const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2); return Math.round(v / p) * p; };
 
+const fine = (v) => { if (v <= 0) return 0; const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 6); return Math.round(v / p) * p; }; // 体重は細かく持つ（3けたに丸めると、軽い物を食べても ＋0 になる）
+
 export const canEat = (s, it) => it.size <= s.size;
 export function canStep(s, d) {
   if (s.phase !== 'field' || s.steps <= 0 || !DIRS[d]) return false;
-  const x = s.path[0].x + DIRS[d][0], y = s.path[0].y + DIRS[d][1];
-  if (!inside(x, y)) return false;
-  const it = at(s, x, y);
+  const c = ahead(s, d); if (!c) return false;
+  const it = at(s, c.x, c.y);
   return !it || canEat(s, it);
 }
+// 歩数はあるのに、まわりが重い物ばかりで動けない
+export const isStuck = (s) => s.phase === 'field' && s.steps > 0 && !canGulp(s) && !Object.keys(DIRS).some((d) => canStep(s, d));
 export const canGulp = (s) => s.phase === 'field' && s.size >= areaOf(s).goal;
 export const canTail = (s) => s.phase === 'field' && s.steps <= 0 && s.body.length > 0;
 
@@ -94,7 +103,7 @@ export function act(s, a) {
   if (a === 'gulp') return gulp(s);
   if (a === 'tail') return canTail(s) ? note(tail(s), a) : s;
   if (a === 'undo') return undo(s);
-  if (a === 'sleep') return s.phase === 'field' && s.steps <= 0 && !canGulp(s) ? { ...s, phase: 'sleep', log: [] } : s;
+  if (a === 'sleep') return s.phase === 'field' && (s.steps <= 0 || isStuck(s)) && !canGulp(s) ? { ...s, phase: 'sleep', log: [] } : s;
   if (a === 'retry') return s.phase === 'sleep' || s.phase === 'field' ? { ...s.begin, begin: s.begin, route: [...s.begin.route, s.area], log: [], stats: { ...s.stats, retry: s.stats.retry + 1 } } : s;
   return s;
 }
@@ -111,9 +120,8 @@ function undo(s) {
 
 function step(p, d) {
   const s = clone(p);
-  const [dx, dy] = DIRS[d];
   s.run = s.dir === d ? s.run + 1 : 1; s.dir = d;
-  const head = { x: s.path[0].x + dx, y: s.path[0].y + dy };
+  const head = ahead(p, d);
   s.path.unshift(head);
   s.steps--; s.turn++; s.stats.steps++;
   const it = at(s, head.x, head.y);
@@ -151,36 +159,36 @@ function chain(s, first) {
         const ev = { e: 'work', b: b.id, i, k: seg.k, v0: b.v, got: [] };
         const take = (it) => { const j = s.items.indexOf(it); if (j < 0) return false; s.items.splice(j, 1); grabs++; ev.got.push(it); return true; };
         const bulge = (v, src, it) => queue.push({ v, base: v, src, at: i + 1, it });
+        const room = () => Object.values(DIRS).map(([dx, dy]) => ({ x: cell.x + dx, y: cell.y + dy })).find((q) => inside(q.x, q.y) && !at(s, q.x, q.y) && !s.path.some((z) => z.x === q.x && z.y === q.y));
         const c = {
           b, n: seg.lv, S: () => s.size, S0: () => S0, len: () => s.body.length, straight: () => s.run, grabs: () => grabs, left: () => s.steps,
           limit: (key, n) => { const id = key + i; used[id] = (used[id] ?? 0) + 1; return used[id] <= n; },
-          near: (r) => s.items.filter((it) => dist(it, cell) <= r && it.size <= s.size).sort((p, q) => q.size - p.size),
-          around: () => s.items.filter((it) => Math.max(Math.abs(it.x - cell.x), Math.abs(it.y - cell.y)) <= 1 && it.size <= s.size).sort((p, q) => q.size - p.size),
-          lines: () => Object.values(DIRS).map(([dx, dy]) => { for (let n = 1; n < W; n++) { const it = at(s, cell.x + dx * n, cell.y + dy * n); if (it) return it.size <= s.size ? it : null; } return null; }).filter(Boolean),
+          near: (r) => s.items.filter((it) => !it.k && dist(it, cell) <= r && it.size <= s.size).sort((p, q) => q.size - p.size),
+          lines: () => Object.values(DIRS).map(([dx, dy]) => { for (let n = 1; n < W; n++) { const it = at(s, cell.x + dx * n, cell.y + dy * n); if (it) return it.size <= s.size && !it.k ? it : null; } return null; }).filter(Boolean),
           grab: (it) => { if (take(it)) bulge(it.size, 'grab', it); },
-          same: () => (b.it ? s.items.filter((q) => q.t === b.it.t && q.k === b.it.k && q.size <= s.size).sort((p, q) => q.size - p.size) : []),
-          reborn: (r) => { const q = b.it; if (!q || q.k || at(s, q.x, q.y)) return; const it = { id: s.nid++, x: q.x, y: q.y, t: q.t, size: round(q.size * r) }; s.items.push(it); (ev.put ??= []).push(it); },
+          same: () => (b.it && !b.it.k ? s.items.filter((q) => q.t === b.it.t && !q.k && q.size <= s.size).sort((p, q) => q.size - p.size) : []),
+          reborn: (r) => { const q = b.it, fr = room(); if (!q || q.k || !fr) return; const it = { id: s.nid++, ...fr, t: q.t, size: round(q.size * r) }; s.items.push(it); (ev.put ??= []).push(it); },
           absorb: (it) => { if (take(it)) { b.v += it.size; b.base = Math.max(b.base, it.size); } },
-          add: (r) => { b.v += s.size * r; }, mul: (r) => { b.v *= r; }, when: (ok, r) => { if (ok) b.v *= r; },
+          add: (r) => { b.v += b.base * r; }, mul: (r) => { b.v *= r; }, when: (ok, r) => { if (ok) b.v *= r; },
           every: (n, r) => { seg.n = (seg.n + 1) % n; if (seg.n === 0) b.v *= r; ev.n = seg.n; },
           again: (n) => { b.more = { at: i + 1, n }; },
           mimic: () => { const q = s.body[i - 1]; if (q && q.k !== 'parrot') { ev.as = q.k; KAIJU[q.k].work({ ...c, n: q.lv }); } },
-          dig: (r) => { const fr = Object.values(DIRS).map(([dx, dy]) => ({ x: cell.x + dx, y: cell.y + dy })).find((q) => inside(q.x, q.y) && !at(s, q.x, q.y) && !s.path.some((z) => z.x === q.x && z.y === q.y)); if (fr) { const it = { id: s.nid++, ...fr, t: 'imo', size: round(s.size * r) }; s.items.push(it); (ev.put ??= []).push(it); } },
-          tear: (r, n) => { if (!c.limit('t', 1)) return; for (let q = 0; q < n; q++) { const it = s.items.filter((z) => dist(z, cell) <= r && z.size > s.size).sort((p, z) => p.size - z.size)[0]; if (!it) return; it.size = round(it.size - s.size); grabs++; (ev.tear ??= []).push({ id: it.id, x: it.x, y: it.y, size: it.size, v: s.size }); bulge(s.size, 'grab', { ...it, k: undefined }); } },
+          dig: (r) => { const fr = room(); if (fr) { const it = { id: s.nid++, ...fr, t: 'imo', size: round(s.size * r) }; s.items.push(it); (ev.put ??= []).push(it); } },
+          tear: (r, n) => { if (!c.limit('t', 1)) return; for (let q = 0; q < n; q++) { const it = s.items.filter((z) => !z.k && dist(z, cell) <= r && z.size > s.size).sort((p, z) => p.size - z.size)[0]; if (!it) return; it.size = round(it.size - s.size); grabs++; (ev.tear ??= []).push({ id: it.id, x: it.x, y: it.y, size: it.size, v: s.size }); bulge(s.size, 'grab', { ...it, k: undefined }); } },
           coil: () => s.path.slice(1, s.body.length + 1).filter((q, j) => j !== i && Math.max(Math.abs(q.x - cell.x), Math.abs(q.y - cell.y)) <= 1).length,
           cook: (r, m) => { if (!c.limit('c', 1)) return; ev.cook = []; for (const it of s.items) if (dist(it, cell) <= r && it.size <= s.size) { it.size = round(it.size * m); ev.cook.push({ id: it.id, size: it.size }); } },
           loop: (n) => { if (!c.limit('l', n)) return; ev.loop = true; queue.push({ v: b.v, base: b.base, src: b.src, it: b.it, at: 0 }); b.dead = true; },
-          beam: () => { const it = s.items.filter((q) => q.size <= s.size).sort((p, q) => q.size - p.size)[0]; if (it) c.grab(it); },
+          beam: () => { const it = s.items.filter((q) => !q.k && q.size <= s.size).sort((p, q) => q.size - p.size)[0]; if (it) c.grab(it); },
           split: (n) => { if (b.half) return; b.v /= n; b.half = true; for (let q = 1; q < n; q++) queue.push({ v: b.v, base: b.base, src: b.src, it: b.it, at: i + 1, half: true }); ev.split = n; },
         };
         KAIJU[seg.k].work(c);
         ev.v1 = b.v; s.log.push(ev);
       }
     }
-    if (!b.dead) { const v = round(b.v); s.size = round(s.size + v); total += v; s.log.push({ e: 'gain', b: b.id, v, size: s.size }); }
+    if (!b.dead) { const v = fine(b.v); s.size = fine(s.size + v); total += v; s.log.push({ e: 'gain', b: b.id, v, size: s.size }); }
   }
-  s.stats.grabs += grabs; s.stats.best = Math.max(s.stats.best, total / S0); s.stats.bestChain = Math.max(s.stats.bestChain, count);
-  s.log.push({ e: 'sum', total, count, work });
+  s.stats.grabs += grabs; s.stats.best = Math.max(s.stats.best, total / S0); s.stats.bestChain = Math.max(s.stats.bestChain, work); // 連鎖は、働いた節の数
+  s.log.push({ e: 'sum', total, count: work, lumps: count });
 }
 
 // 盤の怪獣の動き（場所の後ろの方だけ）。今は動かない
@@ -252,6 +260,7 @@ export function nextTask(s) {
   if (s.phase === 'camp') return { id: 'camp', text: '次に食べに行く場所をえらぶ。節は、引っぱって並べかえられる' };
   if (canGulp(s)) return s.steps > 0 && last ? { id: 'more', text: '月をまるのみできる！ まだ食べて、もっと重くなってもいい' } : { id: 'gulp', text: `${what}を まるごと まるのみできる！` };
   if (s.steps <= 0) return { id: 'stop', text: '月がしずんだ' };
+  if (isStuck(s)) return { id: 'stuck', text: 'まわりが重い物ばかりで、動けない' };
   if (!s.stage && !s.turn) return { id: 'first', text: 'どんどん食べて、あの月をまるのみしよう。となりのマスを押すと、1歩すすむ' };
   if (!s.body.length) return { id: 'kaiju', text: '輪の光る怪獣を食べると、体の節になって生える' };
   if (!s.stage && s.stats.grabs === 0) return { id: 'work', text: '何か食べると、ふくらみが節を通って、節が働く' };

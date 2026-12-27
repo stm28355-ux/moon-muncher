@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_CHAIN, act, canGulp, canStep, canUndo, newGame, nextAreas, nextTask, segmentOf } from '../src/core/game.js';
+import { MAX_CHAIN, act, canGulp, canStep, canUndo, isStuck, newGame, nextAreas, nextTask, segmentOf } from '../src/core/game.js';
 import { AREAS, KAIJU } from '../src/core/kinds.js';
 import { peek, rehearse } from '../src/core/peek.js';
 import { playThrough } from '../src/core/bot.js';
@@ -25,19 +25,19 @@ test('自分より軽い物だけ食べられる。重い物のマスには入�
   heavy.items[0].size = 100; assert.equal(canStep(heavy, 'r'), true);
 });
 test('自分の体の上は歩ける', () => { const s = tiny([['bee']]); assert.equal(canStep(s, 'l'), true); assert.equal(act(s, 'l').steps, 8); });
-test('口で食べた怪獣は節になり、同じ怪獣は育つ。つままれた怪獣は節にならない', () => {
+test('口で食べた怪獣は節になり、同じ怪獣は育つ。つまむ節は、怪獣を取らない', () => {
   const s = tiny([['bee']]); s.items[0] = { id: 1, x: 6, y: 3, k: 'frog', size: 50 }; const q = act(s, 'r'); assert.deepEqual(q.body.map((b) => b.k), ['bee', 'frog']);
   s.items[0].k = 'bee'; assert.equal(act(s, 'r').body[0].lv, 2);
-  const g = act(tiny([['frog']], [{ x: 5, y: 2, t: undefined, k: 'snail', size: 40 }]), 'r'); assert.equal(g.body.length, 1); assert.equal(g.size, 200);
+  const g = act(tiny([['frog']], [{ x: 5, y: 2, t: undefined, k: 'snail', size: 40 }]), 'r'); assert.equal(g.body.length, 1); assert.equal(g.size, 160); assert.ok(g.items.some((i) => i.k === 'snail'));
 });
 test('並び順で、ふえ方がちがう（つまむ節が前だと、後ろの節がつまんだ物にも働く）', () => {
   const near = [{ x: 5, y: 2, size: 50 }]; const a = gain(tiny([['frog'], ['snail']], near)), z = gain(tiny([['snail'], ['frog']], near)); assert.ok(a > z, `${a} > ${z}`);
 });
 test('節の働き：1つずつ', () => {
-  assert.equal(gain(tiny([['snail']])), 90); assert.equal(gain(tiny([['bee']])), 72); assert.equal(gain(tiny([['bear']])), 120); assert.equal(gain(tiny([['bat']])), 60); assert.equal(gain(tiny([['elephant']])), 132);
+  assert.equal(gain(tiny([['snail']])), 90); assert.equal(gain(tiny([['bee']])), 96); assert.equal(gain(tiny([['bear']])), 120); assert.equal(gain(tiny([['bat']])), 60); assert.equal(gain(tiny([['elephant']])), 132);
   assert.equal(gain(tiny([['rabbit'], ['snail']])), 203); assert.equal(gain(tiny([['snail'], ['parrot']])), 135); assert.equal(gain(tiny([['dragon'], ['snail']])), 90); assert.equal(gain(tiny([['snail'], ['dragon']])), 135);
-  assert.equal(gain(tiny([['jelly'], ['bee']])), 89); assert.equal(gain(tiny([['turtle']])), 72); assert.equal(gain(tiny([['crab']], [{ x: 5, y: 2, size: 500 }])), 160); assert.equal(gain(tiny([['alien']], [{ x: 11, y: 0, size: 90 }])), 150);
-  assert.equal(gain(tiny([['pill']], [{ x: 11, y: 6, t: 'can', size: 30 }])), 90); assert.equal(act(tiny([['mole']]), 'r').items.some((i) => i.t === 'imo'), true); assert.equal(act(tiny([['phoenix']]), 'r').items.some((i) => i.size === 30), true);
+  assert.equal(gain(tiny([['jelly'], ['bee']])), 132); assert.equal(Math.round(gain(tiny([['turtle']]))), 89); assert.equal(gain(tiny([['crab']], [{ x: 5, y: 2, size: 500 }])), 160); assert.equal(gain(tiny([['alien']], [{ x: 11, y: 0, size: 90 }])), 150);
+  assert.equal(gain(tiny([['pill']], [{ x: 11, y: 6, t: 'can', size: 30 }])), 90); assert.equal(act(tiny([['mole']]), 'r').items.some((i) => i.t === 'imo'), true); assert.equal(act(tiny([['phoenix']]), 'r').items.some((i) => i.size === 60), true);
 });
 test('どの怪獣も、働くと何かが起きる（ない時と結果がちがう）', () => {
   const items = [{ x: 5, y: 2, size: 45 }, { x: 4, y: 5, size: 70 }, { x: 5, y: 5, size: 900 }, { x: 9, y: 1, t: 'can', size: 40 }];
@@ -45,6 +45,17 @@ test('どの怪獣も、働くと何かが起きる（ない時と結果がち�
   const base = run([['frog'], ['bee'], ['snail']]); for (const k of Object.keys(KAIJU)) if (!['bee', 'snail', 'frog'].includes(k)) assert.ok([run([[k], ['frog'], ['bee'], ['snail']]), run([['frog'], ['bee'], ['snail'], [k]])].some((v) => v !== base), KAIJU[k].name);
 });
 test('止まらない形でも、1歩の働きに上限がある', () => { const s = tiny([['alien', 9], ['jelly', 9], ['rabbit', 9], ['dragon', 9], ['parrot', 9], ['rabbit', 9], ['dragon', 9]], Array.from({ length: 30 }, (_, i) => ({ x: i % 12, y: i < 12 ? 0 : i < 24 ? 1 : 6, size: 20 }))); const q = act(s, 'r'); assert.ok(Number.isFinite(q.size)); assert.ok(q.log.filter((e) => e.e === 'work').length <= MAX_CHAIN); });
+test('ふやす節は、もとの重さに掛ける：重い物を食べるほど、たくさんふえる', () => {
+  const eat = (size) => { const s = tiny([['bee'], ['octopus'], ['snake'], ['turtle']]); s.items[0].size = size; return gain(s); }; assert.ok(eat(80) > eat(20) * 3.5);
+});
+test('宇宙は、はしから反対のはしへ抜けられる。ほかの場所は抜けられない', () => {
+  const s = tiny([['bee']]); s.items = []; s.path = [{ x: 0, y: 0 }, { x: 1, y: 0 }]; assert.equal(canStep(s, 'l'), false); assert.equal(canStep(s, 'u'), false);
+  const q = act({ ...s, area: 'space' }, 'l'); assert.deepEqual(q.path[0], { x: 11, y: 0 }); assert.deepEqual(act({ ...s, area: 'space' }, 'u').path[0], { x: 0, y: 6 }); assert.equal(peek({ ...s, area: 'space' }).l.x, 11);
+});
+test('歩数があっても、まわりが重い物ばかりなら「動けない」と知らせる', () => {
+  const s = tiny([]); s.path = [{ x: 0, y: 0 }]; s.items = [{ id: 1, x: 1, y: 0, size: 900 }, { id: 2, x: 0, y: 1, size: 900 }]; assert.equal(isStuck(s), true); assert.equal(nextTask(s).id, 'stuck'); assert.equal(act(s, 'sleep').phase, 'sleep');
+});
+test('連鎖は、働いた節の数', () => { const q = act(tiny([['bee'], ['snail'], ['bear']]), 'r'); assert.equal(q.stats.bestChain, 3); assert.equal(q.log.find((e) => e.e === 'sum').count, 3); });
 test('1歩もどすと、食べる前の形に戻る。何回でも戻せる', () => {
   let s = newGame(5); const all = [s]; for (let i = 0; i < 12; i++) { const d = ['r', 'd', 'l', 'u'].find((q, j) => canStep(s, q) && (i + j) % 3); s = act(s, d); all.push(s); }
   const pic = (q) => JSON.stringify([q.size, q.steps, q.items, q.body, q.path, q.seed]);

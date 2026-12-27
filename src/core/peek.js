@@ -1,12 +1,11 @@
 // 進む前の見せ方：となりの4マスへ進んだら、どうなるか。画面は、この結果をそのまま描く（心臓部を1歩進めて読むだけ）。
-import { DIRS, H, W, act, canStep } from './game.js';
+import { DIRS, W, act, ahead, canStep } from './game.js';
 
 export function peek(s) {
   const out = {};
   if (s.phase !== 'field') return out;
-  for (const [d, [dx, dy]] of Object.entries(DIRS)) {
-    const x = s.path[0].x + dx, y = s.path[0].y + dy;
-    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+  for (const d of Object.keys(DIRS)) {
+    const c = ahead(s, d); if (!c) continue; const { x, y } = c;
     const it = s.items.find((i) => i.x === x && i.y === y) ?? null;
     if (!canStep(s, d)) { out[d] = { d, x, y, it, ok: false, heavy: !!it && it.size > s.size }; continue; }
     const q = act(s, d), sum = q.log.find((e) => e.e === 'sum'), cells = [{ x, y }, ...s.path];
