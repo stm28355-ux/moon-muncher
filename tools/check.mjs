@@ -32,7 +32,7 @@ try {
   const calm = async () => { for (let i = 0; i < 60 && (await st('v.busy || v.zooming')); i++) await sleep(60); };
   await p.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
 
-  await open('?test=title');
+  await open('?test=start');
   await click('[data-act=start]'); await calm();
   ok('撮影開始で、植木ばちから始まる', (await p.evaluate('document.body.dataset.screen')) === 'field' && (await st('s.area')) === 'pot');
   const q = await spot('となり'); await mouse('mousePressed', q.x, q.y); await mouse('mouseReleased', q.x, q.y); await calm();
@@ -68,7 +68,7 @@ try {
   const press = async (i) => { await p.evaluate(`__pad.buttons[${i}].pressed = true; 1`); await sleep(120); await p.evaluate(`__pad.buttons[${i}].pressed = false; 1`); await sleep(120); };
   await sleep(400); await press(13); const k3 = await picked(); ok(`コントローラーで窓の中を選べる（${k2} → ${k3}）`, k3 && k3 !== k2); await press(1); ok('B で窓が閉じる', !(await has('.dlg')));
   const t1 = await st('s.turn'); for (const i of [15, 13, 14, 12]) { await press(i); await calm(); } ok('コントローラーの十字で歩ける', (await st('s.turn')) > t1);
-  await open('?test=title'); await click('#title [data-act=settings]'); await click('[data-act=reset]'); ok('全部消すは1回では効かない', await has('.dlg')); await click('[data-act=reset]'); ok('2回目で消えて、ポスターへ', !(await has('.dlg')) && (await p.evaluate('document.body.dataset.screen')) === 'title');
+  await open('?test=start'); await click('#title [data-act=settings]'); await click('[data-act=reset]'); ok('全部消すは1回では効かない', await has('.dlg')); await click('[data-act=reset]'); ok('2回目で消えて、ポスターへ', !(await has('.dlg')) && (await p.evaluate('document.body.dataset.screen')) === 'title');
   ok(`エラー 0（${errors.length}）`, !errors.length);
   if (errors.length) console.log(errors.join('\n'));
 } finally { await conn.close(); server.close(); }

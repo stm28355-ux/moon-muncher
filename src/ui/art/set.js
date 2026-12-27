@@ -9,9 +9,9 @@ const rnd = (n) => { let q = n; return () => { q = (Math.imul(q, 1664525) + 1013
 // 画面の割り方。w・h は画面の大きさ。盤は手前ほど広い台
 export function geom(w, h) {
   const bar = w <= 640 ? 116 : Math.round(Math.min(92, Math.max(58, h * 0.135))), rim = Math.round(Math.max(12, h * 0.042));
-  const y0 = Math.round(h * (h < 460 ? 0.225 : 0.232)), y1 = h - bar - rim;
-  const a = 0.87, z = 1.1, row = (y1 - y0) / H;
-  const cw = Math.min(row * 1.62, (w - 16) / (W * z)), cx = w / 2;
+  const a = 0.87, z = 1.1, y1 = h - bar - rim, wide = (w - 16) / (W * z);
+  const y0 = Math.round(Math.max(h * (h < 460 ? 0.225 : 0.232), y1 - H * wide * 1.75)), row = (y1 - y0) / H; // たて長の画面では、盤をのばさず、空を広くする
+  const cw = Math.min(row * 1.62, wide), cx = w / 2;
   const S = (v) => a + (z - a) * (v / H), Y = (v) => { const t = v / H; return y0 + ((y1 - y0) * (a * t + ((z - a) * t * t) / 2)) / (a + (z - a) / 2); };
   return { w, h, bar, rim, y0, y1, cw, cx, S, Y, X: (u, v) => cx + (u - W / 2) * cw * S(v),
     at(x, y) { const s = S(y + 0.5); return { x: cx + (x + 0.5 - W / 2) * cw * s, y: Y(y + 0.86), s: s * cw / 84, k: s * cw, mid: Y(y + 0.5) }; }, // マス(x,y)の足もと

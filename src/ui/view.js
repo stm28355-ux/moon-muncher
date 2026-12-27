@@ -113,7 +113,7 @@ export function makeView(canvas) {
     const fall = o.fall !== undefined && o.fall < 1 ? (1 - easeOut(o.fall)) * G.y1 * 0.6 : 0, half = o.it.t === 'imo' ? 0.9 : 1;
     stamp(c, o.it.k ? `@${o.it.k}` : o.it.t, p.x, p.y - hop - fall, z * half, { dim: !ok, sy: 1 + hop / p.k * 0.6 });
     if (Array.isArray(o.it.mv) && !line.length) { const [dx, dy] = o.it.mv, y = p.y - z * 0.4; l(c, pt(`M${p.x + dx * z * 0.52} ${y + dy * z * 0.5}m${-dx * 6 - Math.abs(dy) * 6} ${-dy * 6 - Math.abs(dx) * 6}l${dx * 6 + Math.abs(dy) * 6} ${dy * 6 + Math.abs(dx) * 6}l${-dx * 6 + Math.abs(dy) * 6} ${-dy * 6 + Math.abs(dx) * 6}`), 3.4, '#fff'); }
-    if (!ok && !fall) tab(c, weight(o.size), p.x, p.y + p.k * 0.03, Math.max(8.5, p.k * 0.125), 'rgba(42,24,56,.88)', '#fff', 0);
+    if (!ok && !fall) tab(c, weight(o.size), p.x, p.y + p.k * 0.03, Math.max(9.5, p.k * 0.138), 'rgba(42,24,56,.88)', '#fff', 0);
   }
   function seg(c, p, i, t) {
     const o = D.body[i], q = Math.max(0, D.pulse[i] ?? 0), w = calm ? 0 : Math.sin(t / 420 + i) * 0.02, z = p.k * 0.8 * (1 + q * 0.32);

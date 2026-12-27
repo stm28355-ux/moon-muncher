@@ -4,7 +4,7 @@ export const SAMPLE = false;
 // よくやる操作（回数はボットの1回分）
 export const OPS = [
   { name: '1歩すすむ', scene: 'play', times: 80, steps: ['@となり'], look: ['@となりの札'] },
-  { name: '1歩もどす', scene: 'play', times: 15, steps: ['#undo'], look: ['#news p'] },
+  { name: '1歩もどす', scene: 'play', times: 15, steps: ['#undo'], look: ['@くうくう'] },
   { name: '節を入れかえる', scene: 'camp', times: 6, steps: [{ from: '@節1', to: '@節2' }], look: ['@節1の印'] },
   { name: 'まるのみする', scene: 'ready', times: 5, steps: ['#gulp'], look: ['#gulp span'] },
   { name: '次の場所をえらぶ', scene: 'camp', times: 4, steps: ['.cart'], look: ['.cart .who'] },

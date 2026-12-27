@@ -207,8 +207,8 @@ const sample = (area, body, size, seed = 5) => { const st = TIERS.findIndex((t) 
 void walk;
 const spread = (q, n) => { for (let i = 0; i < n; i++) { const d = ['r', 'd', 'r', 'u', 'l', 'd'].find((x, j) => (i + j) % 3 && G.canStep(q, x)) ?? 'udlr'.split('').find((x) => G.canStep(q, x)); if (d) q = G.act(q, d); } return q; };
 const MID = [['hedgehog'], ['frog'], ['octopus'], ['snail', 2]], BIG = [['alien'], ['eagle'], ['hedgehog'], ['octopus'], ['snake'], ['bat', 2], ['peacock'], ['dragon']];
-scene('title', '始まりのポスター', () => { s = G.newGame(1); go('title'); });
-scene('start', '始まり', () => { begin(G.newGame(1)); });
+scene('start', '始まりのポスター', () => { s = G.newGame(1); go('title'); });
+scene('first', '始めの盤', () => { begin(G.newGame(1)); });
 scene('play', '遊んでいる所', () => { begin(spread(sample('town', MID, AREAS.town.start * 4), 6)); });
 for (const [a, body] of [['yard', MID.slice(0, 2)], ['sand', MID.slice(0, 3)], ['port', MID], ['mount', BIG.slice(1, 6)], ['isle', BIG.slice(1, 7)], ['space', BIG]]) scene(a, AREAS[a].name, () => { begin(spread(sample(a, body, AREAS[a].start * 3), 7)); });
 scene('ready', 'まるのみできる所', () => { begin(spread(sample('yard', MID.slice(0, 2), AREAS.yard.goal * 1.2), 5)); });
