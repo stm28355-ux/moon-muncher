@@ -86,7 +86,7 @@ function hud(force = false) {
   put($('#gulp span'), `${s.area === 'space' ? '月' : A.name}　${weight(A.goal)}`); if (!force) return;
   $('#undo').disabled = !G.canUndo(s);
   const stuck = G.isStuck(s), stop = (stuck || (s.steps <= 0 && !G.canGulp(s))) && !view.busy;
-  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').innerHTML = `<div class="clap"><div style="display:contents"></div></div>`; $('#cut').className = 'clap'; $('#cut').innerHTML = `<div><h2>カット！ ${stuck ? '動けない' : '月がしずんだ'}<small>まるのみまで あと ${weight(A.goal - s.size)}${s.body.length < 3 ? '<br>怪獣を食べて、節をふやそう' : ''}</small></h2>${stuck && G.canUndo(s) ? '<button class="btn" data-main data-act="undo">1歩もどす<small>ちがう道へ</small></button>' : z && !stuck ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
+  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').className = s.path[0].y < 2 ? 'clap low' : 'clap'; $('#cut').innerHTML = `<div><h2>カット！ ${stuck ? '動けない' : '月がしずんだ'}<small>まるのみまで あと ${weight(A.goal - s.size)}${s.body.length < 3 ? '<br>怪獣を食べて、節をふやそう' : ''}</small></h2>${stuck && G.canUndo(s) ? '<button class="btn" data-main data-act="undo">1歩もどす<small>ちがう道へ</small></button>' : z && !stuck ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
   $('#cut').hidden = !stop; if (!stop) stopped = false; news();
 }
 function about(cell) { // 指した物の説明

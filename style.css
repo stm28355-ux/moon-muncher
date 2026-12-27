@@ -106,6 +106,7 @@ body:not([data-screen=title]) #title { display: none; }
 .set-rows input[type=range] { width: 100%; accent-color: var(--red); height: 30px; } .set-rows input[type=checkbox] { width: 28px; height: 28px; accent-color: var(--red); }
 .set-rows button { border: 3px solid var(--ink); background: #fff; border-radius: 6px; padding: 7px 14px; font-weight: 800; margin-right: 8px; } .set-rows button:hover { background: #efe6ff; } .set-rows textarea { width: 100%; height: 48px; user-select: text; }
 .rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; margin: 0; font-size: 17px; } .rec dd { margin: 0; font: 900 20px/1.5 var(--num); text-align: right; }
+#cut.low { top: auto; bottom: calc(var(--bar) + 12px); }
 @media (max-height: 460px) {
   #end .sheet { width: 430px; padding: 8px 18px 12px; } #end h2 { font-size: 22px; margin: 0; } #end dl { font-size: 13px; gap: 0 14px; margin: 0 0 4px; } #end dd { font-size: 15px; line-height: 1.35; } .stars { margin: 0; } .stars canvas { width: 34px; } .stars span { font-size: 12px; } #end .nx { font-size: 13px; margin: 0 0 6px; }
   #tools button { width: 40px; height: 40px; } #tools canvas { width: 34px; height: 34px; }
@@ -120,5 +121,5 @@ body:not([data-screen=title]) #title { display: none; }
 @media (max-width: 640px) {
   #bar { grid-template-columns: 34% 1fr 30%; grid-template-rows: 1fr 1fr; --bar: 116px; height: 116px; } #news { grid-column: 1 / -1; grid-row: 1; padding-left: 8px; } #wt { grid-row: 2; padding-left: 8px; }
   .zk, .gl { grid-template-columns: 1fr; height: auto; } .zk .set { grid-template-columns: repeat(6, 1fr); } #carts { flex-direction: column; } .cart { width: 78vw; grid-template-columns: 1fr; } .cart > canvas { aspect-ratio: 2.5; } .cart b { text-align: center; font-size: 19px; } .cart .who { padding-right: 0; } #gulp span { white-space: nowrap; font-size: 11px; letter-spacing: -.03em; } #title nav { width: 92vw; }
-  #cut div { flex-wrap: wrap; } #cut { width: 94vw; top: 66px; } #gulp b { white-space: nowrap; font-size: 19px; } #gulp { padding-left: 16px; } #wt b { font-size: 21px; } #tip { height: 84px; font-size: 14px; } #news p { font-size: 14px; } #end dd { font-size: 17px; } #camp h2 { font-size: 16px; }
+  #cut div { flex-wrap: wrap; } #cut { width: 94vw; top: 66px; } #cut.low { top: auto; } .gl nav { display: grid; grid-template-columns: repeat(3, 1fr); } .gl nav button { padding: 8px 2px; text-align: center; font-size: 13px; letter-spacing: -.04em; } #gulp b { white-space: nowrap; font-size: 19px; } #gulp { padding-left: 16px; } #wt b { font-size: 21px; } #tip { height: 84px; font-size: 14px; } #news p { font-size: 14px; } #end dd { font-size: 17px; } #camp h2 { font-size: 16px; }
 }
