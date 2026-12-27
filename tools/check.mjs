@@ -37,13 +37,16 @@ const GROUPS = {
     const a = await spot('節1'), b = await spot('節2'), was = await st('s.body.map((q) => q.k).join()'); await mouse('mousePressed', a.x, a.y); for (let i = 1; i <= 6; i++) await mouse('mouseMoved', a.x + ((b.x - a.x) * i) / 6, a.y); await mouse('mouseReleased', b.x, b.y); await sleep(250);
     ok('節を引っぱって入れかえる', (await st('s.body.map((q) => q.k).join()')) !== was);
     const tip = async () => p.evaluate('document.querySelector("#tip").textContent'); const t0 = await tip(); await mouse('mousePressed', a.x, a.y); await mouse('mouseReleased', a.x, a.y); ok('節を押すと、働きが出る', (await tip()) !== t0);
+    const was2 = await st('s.body.map((q) => q.k).join()'); for (const k of ['ArrowDown', 'ArrowDown']) await key(k); const on1 = await p.evaluate('document.querySelector("[data-pick]")?.dataset.act ?? ""'); await key('Enter', 'Enter', 13); await key(on1 === 'seg:0' ? 'ArrowRight' : 'ArrowLeft'); await key('Enter', 'Enter', 13); await sleep(200); ok(`キーだけで節を入れかえる（${on1}）`, on1.startsWith('seg:') && (await st('s.body.map((q) => q.k).join()')) !== was2);
     await click('.cart'); await calm(); ok('場所を押すと、次の場所が始まる', (await st('s.stage')) === 2 && (await p.evaluate('document.body.dataset.screen')) === 'field');
     ok('遊んだ回を組み立て直せる', (await p.evaluate('JSON.parse(localStorage.getItem("moon-muncher-test-runs") || "[]")')).every((x) => read(x).same));
   },
   カチンコと終わり: async ({ p, open, click, has, st, key, mouse, spot, calm }) => {
     await open('?test=cut'); ok('月がしずむと、カチンコが出る', await has('#cut:not([hidden]) [data-act=tail]')); await click('[data-act=tail]'); ok('しっぽをかじると5歩ふえる', (await st('s.steps')) === 5 && !(await has('#cut:not([hidden])')));
+    await open('?test=stuck'); ok('歩数があっても動けないと、カチンコが出る', await has('#cut:not([hidden]) [data-act=retry]')); await click('#cut [data-act=retry]'); ok('とりなおすと動ける', !(await has('#cut:not([hidden])')));
+    await open('?test=play'); const far = await p.evaluate('(() => { const s = __state(), h = s.path[0], it = s.items.filter((i) => Math.abs(i.x - h.x) + Math.abs(i.y - h.y) > 2)[0], q = __view.G.at(it.x, it.y); return { x: q.x, y: q.y - q.k * 0.2 }; })()'); await p.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [far] }); await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(250); ok('指で押した物の説明が、指をはなしても残る', (await p.evaluate('document.querySelector("#news p").textContent')).includes('食べられる') || (await p.evaluate('document.querySelector("#news p").textContent')).includes('：'));
     await open('?test=cut'); await click('#cut [data-act=retry]'); ok('とりなおすと、場所の始めへ', (await st('s.turn')) === 0 && (await st('s.steps')) > 20);
-    await open('?test=space'); await key(' ', 'Space', 32); await calm(); ok('月をまるのみすると、終わりのポスター', (await p.evaluate('document.body.dataset.screen')) === 'end'); await click('#end [data-act=start]'); await calm(); ok('もう一本とる', (await st('s.area')) === 'pot');
+    await open('?test=moon'); await key(' ', 'Space', 32); await sleep(300); ok('月の見せ場が、始めから動く', (await st('v.zooming')) && (await p.evaluate('document.body.dataset.screen')) === 'gulp'); await calm(); ok('月をまるのみすると、終わりのポスター', (await p.evaluate('document.body.dataset.screen')) === 'end'); await click('#end [data-act=start]'); await calm(); ok('もう一本とる', (await st('s.area')) === 'pot');
     ok('まるのみした回数が残る', (await p.evaluate('JSON.parse(localStorage.getItem("moon-muncher-test-records")).wins')) >= 1);
   },
   キーとコントローラー: async ({ p, open, click, has, st, key, mouse, spot, calm }) => {
