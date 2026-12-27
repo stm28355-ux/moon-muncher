@@ -81,7 +81,7 @@ function hud(force = false) {
   put($('#gulp span'), `${s.area === 'space' ? '月' : A.name}　${weight(A.goal)}`); if (!force) return;
   $('#undo').disabled = !G.canUndo(s);
   const stuck = G.isStuck(s), stop = (stuck || (s.steps <= 0 && !G.canGulp(s))) && !view.busy;
-  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').innerHTML = `<div class="clap"><div style="display:contents"></div></div>`; $('#cut').className = 'clap'; $('#cut').innerHTML = `<div><h2>カット！<br>${stuck ? '動けない' : '月がしずんだ'}</h2>${stuck ? '<button class="btn" data-main data-act="undo">1歩もどす<small>ちがう道へ</small></button>' : z ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
+  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').innerHTML = `<div class="clap"><div style="display:contents"></div></div>`; $('#cut').className = 'clap'; $('#cut').innerHTML = `<div><h2>カット！<br>${stuck ? '動けない' : '月がしずんだ'}</h2>${stuck && G.canUndo(s) ? '<button class="btn" data-main data-act="undo">1歩もどす<small>ちがう道へ</small></button>' : z && !stuck ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
   $('#cut').hidden = !stop; if (!stop) stopped = false; news();
 }
 function about(cell) { // 指した物の説明
@@ -152,8 +152,9 @@ function drawParade(c, t) {
   const at = s.body.map((o, i) => placer.at(o.k, q.x0 + (i + 1) * q.w, q.y)), hy = q.y; const pts = [{ x: q.x0, y: hy }, ...at.map((p) => (p.held ? { x: p.x, y: q.y } : p))].sort((a, z) => a.x - z.x);
   if (n) for (const [w, col] of [[0.44, INK], [0.36, '#ff5a9e']]) l(c, pt(`M${pts[0].x} ${pts[0].y - q.w * 0.26}${pts.slice(1).map((p) => `L${p.x} ${p.y - q.w * 0.26}`).join('')}`), q.w * w, col);
   let cur = -1; const pop = []; if (show) { let tt = show.t; const st = show.ev.length > 14 ? 1900 / show.ev.length : 150; show.ev.forEach((e, k) => { const a = tt - k * st; if (a >= 0 && a < st) cur = e.i; if (a >= 0 && a < 620) { const r = e.v1 / e.v0, x = r > 1.004 ? `×${r >= 100 ? Math.round(r) : r.toFixed(1)}` : e.got.length ? `つまむ` : ''; if (x) pop.push([e.i, x, a / 620, r >= 3]); } }); if (tt > show.ev.length * st + 80) pop.push([-1, `${(show.ratio + 1).toFixed(1)}倍`, 0, true]); }
+  const low = q.w < 100 && parade.getBoundingClientRect().bottom - q.y - q.w * 0.17 > 32; // せまい画面では、節の印を2段にずらす（下にすき間がある時だけ）
   s.body.forEach((o, i) => { const p = at[i], z = q.w * 0.76 * (1 + 0.1 * p.lift + (cur === i ? 0.2 : 0)); if (cur === i) f(c, oval(p.x, p.y - q.w * 0.28, z * 0.62), 'rgba(255,240,140,.8)'); if (picked === o.k) l(c, oval(p.x, p.y + 2, q.w * 0.46, q.w * 0.16), 4, '#ff4a9a'); stamp(c, `#${o.k}`, p.x, p.y - 8 * p.lift, z); if (o.lv > 1) word(c, `${o.lv}`, p.x + z * 0.36, p.y - 4, q.w * 0.22, { fill: '#ffd23c' });
-    tab(c, tagOf(o.k, o.lv), p.x, p.y + q.w * (0.17 + (q.w < 100 && i % 2 ? 0.2 : 0)), Math.max(10.5, Math.min(15, q.w * 0.098)), INK, '#fff', 0); });
+    tab(c, tagOf(o.k, o.lv), p.x, p.y + q.w * 0.17 + (low && i % 2 ? 17 : 0), Math.max(low ? 10.5 : 9.5, Math.min(15, q.w * 0.098)), INK, '#fff', 0); });
   view.drawKuu(q.x0, hy + q.w * 0.05, q.w * 0.98, { open: show && show.t < 0 ? 0.8 : 0.05, dir: 'l', blink: t % 3600 < 130 });
   for (const [i, x, k, hot] of pop) { const px = i < 0 ? q.x0 : at[i].x; c.globalAlpha = i < 0 ? 1 : Math.min(1, (1 - k) * 3); word(c, x, px, (i < 0 ? hy : at[i].y) - q.w * (i < 0 ? 0.95 : 0.8 + k * 0.1), q.w * (i < 0 ? 0.24 : 0.2), { fill: hot ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; }
   if (n) tab(c, 'ためし食い', q.x0, hy + q.w * 0.17, Math.max(9, Math.min(15, q.w * 0.098)), '#d81e5a', '#fff', 0);
