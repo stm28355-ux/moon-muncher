@@ -42,7 +42,7 @@ const GROUPS = {
     ok('遊んだ回を組み立て直せる', (await p.evaluate('JSON.parse(localStorage.getItem("moon-muncher-test-runs") || "[]")')).every((x) => read(x).same));
   },
   カチンコと終わり: async ({ p, open, click, has, st, key, mouse, spot, calm }) => {
-    await open('?test=cut'); ok('月がしずむと、カチンコが出る', await has('#cut:not([hidden]) [data-act=tail]')); await click('[data-act=tail]'); ok('しっぽをかじると5歩ふえる', (await st('s.steps')) === 5 && !(await has('#cut:not([hidden])')));
+    await open('?test=cut'); ok('月がしずむと、カチンコが出る', await has('#cut:not([hidden]) [data-act=tail]')); await click('[data-act=tail]'); ok('しっぽをかじると、歩数がふえる', (await st('s.steps')) === 3 && !(await has('#cut:not([hidden])')));
     await open('?test=stuck'); ok('歩数があっても動けないと、カチンコが出る', await has('#cut:not([hidden]) [data-act=retry]')); await click('#cut [data-act=retry]'); ok('とりなおすと動ける', !(await has('#cut:not([hidden])')));
     await open('?test=play'); const far = await p.evaluate('(() => { const s = __state(), h = s.path[0], it = s.items.filter((i) => Math.abs(i.x - h.x) + Math.abs(i.y - h.y) > 2)[0], q = __view.G.at(it.x, it.y); return { x: q.x, y: q.y - q.k * 0.2 }; })()'); await p.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [far] }); await p.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(250); ok('指で押した物の説明が、指をはなしても残る', (await p.evaluate('document.querySelector("#news p").textContent')).includes('食べられる') || (await p.evaluate('document.querySelector("#news p").textContent')).includes('：'));
     await open('?test=cut'); await click('#cut [data-act=retry]'); ok('とりなおすと、場所の始めへ', (await st('s.turn')) === 0 && (await st('s.steps')) > 20);
@@ -61,6 +61,8 @@ const GROUPS = {
   消す: async ({ p, open, click, has, st, key, mouse, spot, calm }) => {
     await open('?test=yard'); await key('ArrowRight'); await calm(); const m0 = await st('s.moves.length'); await click('[data-act=settings]'); const x0 = await p.evaluate('document.querySelector(".dlg [data-act=title]").getBoundingClientRect().x'); await click('.dlg [data-act=retry2]'); ok('始めからやりなおすは、1回押しただけでは戻らない（となりも動かない）', (await st('s.moves.length')) === m0 && x0 === await p.evaluate('document.querySelector(".dlg [data-act=title]")?.getBoundingClientRect().x')); await click('.dlg [data-act=retry2]'); await calm(); ok('2回押すと、場所の始めにもどる', m0 > 0 && (await st('s.moves.length')) === 0);
     await open('?test=settings'); await p.evaluate('document.querySelector("[data-io]").value = "こわれた字"; 1'); await click('[data-act=import]'); ok('こわれた字を読み込むと、日本語で言う', (await p.evaluate('document.querySelector("[data-io]").placeholder')).startsWith('読み込めない'));
+    await open('?test=settings'); await p.evaluate(`document.querySelector("[data-io]").value = JSON.stringify({ game: 'moon-muncher', ...window.__state(), items: null }); 1`); await click('[data-act=import]'); ok('中身のたりない文字列では、盤が入れかわらない', (await p.evaluate('document.querySelector("[data-io]").placeholder')).startsWith('中身がたりない'));
+    await open('?test=mouth'); ok('大きな口：右へ進むと3つ', (await p.evaluate('__view.look4.r.full')) === 3); { const n = await st('s.stats.bites'); await key('ArrowRight'); await sleep(200); ok('いっぺんに3つ食べる', (await st('s.stats.bites')) >= n + 1); }
     await open('?test=start'); await click('#title [data-act=settings]'); await click('[data-act=reset]'); ok('全部消すは1回では効かない', await has('.dlg')); await click('[data-act=reset]'); ok('2回目で消えて、ポスターへ', !(await has('.dlg')) && (await p.evaluate('document.body.dataset.screen')) === 'title');
   },
 };

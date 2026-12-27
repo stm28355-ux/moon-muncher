@@ -18,7 +18,7 @@ export function openGlossary(first = 'cycle', onClose) {
     root.addEventListener('click', (e) => { const b = e.target.closest('[data-gl]'); if (b) show(b.dataset.gl); }); show(first);
   } });
 }
-const HINT = { つまむ: '口を使わずに、物を取る', ふやす: 'ふくらみを重くする', つなぐ: 'ほかの節を、もう一度働かせる' };
+const HINT = { つまむ: '口を使わずに、物を取る', ふやす: '通る物を重くする', つなぐ: 'ほかの節を、もう一度働かせる' };
 export function openZukan(seen, first) {
   return openDialog({ title: `怪獣図鑑　${seen.length} / ${Object.keys(KAIJU).length}`, kind: 'zukan', body: (root) => {
     root.innerHTML = `<div class="zk"><div class="all">${Object.keys(HINT).map((g) => `<h3><b style="background:${ROLE[g]}">${g}</b>${HINT[g]}</h3><div class="set">${Object.entries(KAIJU).filter(([, k]) => k.group === g).map(([id, k]) => `<button data-act="zk:${id}" data-zk="${id}" class="${seen.includes(id) ? 'got' : ''}" aria-label="${k.name}" title="${k.name}"><canvas data-art="@${id}"></canvas></button>`).join('')}</div>`).join('')}</div><div class="one"></div></div>`;

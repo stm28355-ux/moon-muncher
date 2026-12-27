@@ -76,7 +76,9 @@ body:not([data-screen=title]) #title { display: none; }
 #end h2 { margin: 0 0 6px; font: 900 clamp(24px, 6vh, 42px)/1.1 var(--num); font-style: italic; color: var(--red); }
 #end dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; margin: 0 0 12px; font-size: clamp(14px, 2.7vh, 18px); }
 #end dt { font-weight: 800; } #end dd { margin: 0; text-align: right; font: 900 clamp(16px, 3.2vh, 22px)/1.4 var(--num); }
-#end .row { display: flex; gap: 12px; }
+#end .row { display: flex; gap: 12px; } #end .nx { margin: 0 0 12px; font-weight: 800; } #end .nx em { font-style: normal; color: #d81e5a; }
+.stars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0 0 6px; } .stars span { display: grid; justify-items: center; font-weight: 800; font-size: 13px; color: #6a5a78; } .stars canvas { width: min(100%, 58px); aspect-ratio: 1; filter: brightness(.25) opacity(.45); } .stars .got { color: var(--ink); } .stars .got canvas { filter: none; }
+#cut h2 small { display: block; margin-top: 5px; font: 800 14px/1.35 var(--jp, sans-serif); font-style: normal; color: #ffd98a; }
 /* 窓：映画のフィルム */
 .dlg-back { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; background: rgba(42, 24, 56, .55); }
 .dlg { position: relative; background: var(--cream); width: min(1040px, 95vw); height: min(600px, 93vh); border: 4px solid var(--ink); border-radius: 6px; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
@@ -105,6 +107,7 @@ body:not([data-screen=title]) #title { display: none; }
 .set-rows button { border: 3px solid var(--ink); background: #fff; border-radius: 6px; padding: 7px 14px; font-weight: 800; margin-right: 8px; } .set-rows button:hover { background: #efe6ff; } .set-rows textarea { width: 100%; height: 48px; user-select: text; }
 .rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; margin: 0; font-size: 17px; } .rec dd { margin: 0; font: 900 20px/1.5 var(--num); text-align: right; }
 @media (max-height: 460px) {
+  #end .sheet { width: 430px; padding: 8px 18px 12px; } #end h2 { font-size: 22px; margin: 0; } #end dl { font-size: 13px; gap: 0 14px; margin: 0 0 4px; } #end dd { font-size: 15px; line-height: 1.35; } .stars { margin: 0; } .stars canvas { width: 34px; } .stars span { font-size: 12px; } #end .nx { font-size: 13px; margin: 0 0 6px; }
   #tools button { width: 40px; height: 40px; } #tools canvas { width: 34px; height: 34px; }
   #news { gap: 8px; } #news p { line-height: 1.25; } #undo { font-size: 12px; }
   .cart .who { padding-bottom: 2px; } .dlg header { padding-top: 11px; padding-bottom: 11px; } .dlg [data-act=close] { top: 5px; right: 8px; }
@@ -113,8 +116,9 @@ body:not([data-screen=title]) #title { display: none; }
   #title nav { bottom: 3vh; width: auto; flex-wrap: nowrap; gap: 8px; } #title nav button { padding: 7px 10px; white-space: nowrap; } #title nav .go { font-size: 18px; } #title nav .go::before { height: 9px; } #title nav .go span { padding: 4px 16px 7px; }
   .zk { grid-template-columns: 1fr 250px; } .btn { font-size: 15px; padding: 6px 12px; }
 }
+@media (max-aspect-ratio: 4/5) { #end .sheet { width: min(92vw, 560px); right: 50%; top: auto; bottom: 3vh; translate: 50% 0; } }
 @media (max-width: 640px) {
   #bar { grid-template-columns: 34% 1fr 30%; grid-template-rows: 1fr 1fr; --bar: 116px; height: 116px; } #news { grid-column: 1 / -1; grid-row: 1; padding-left: 8px; } #wt { grid-row: 2; padding-left: 8px; }
   .zk, .gl { grid-template-columns: 1fr; height: auto; } .zk .set { grid-template-columns: repeat(6, 1fr); } #carts { flex-direction: column; } .cart { width: 78vw; grid-template-columns: 1fr; } .cart > canvas { aspect-ratio: 2.5; } .cart b { text-align: center; font-size: 19px; } .cart .who { padding-right: 0; } #gulp span { white-space: nowrap; font-size: 11px; letter-spacing: -.03em; } #title nav { width: 92vw; }
-  #end .sheet { width: 92vw; right: 4vw; top: auto; bottom: 3vh; translate: 0 0; } #cut div { flex-wrap: wrap; } #cut { width: 94vw; top: 66px; } #gulp b { white-space: nowrap; font-size: 19px; } #gulp { padding-left: 16px; } #wt b { font-size: 21px; } #tip { height: 84px; font-size: 14px; } #news p { font-size: 14px; } #end dd { font-size: 17px; } #camp h2 { font-size: 16px; }
+  #cut div { flex-wrap: wrap; } #cut { width: 94vw; top: 66px; } #gulp b { white-space: nowrap; font-size: 19px; } #gulp { padding-left: 16px; } #wt b { font-size: 21px; } #tip { height: 84px; font-size: 14px; } #news p { font-size: 14px; } #end dd { font-size: 17px; } #camp h2 { font-size: 16px; }
 }

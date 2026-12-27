@@ -1,5 +1,5 @@
 // 保存（ブラウザに自動）・設定・記録・書き出しと読み込み。?test のときは別の場所に保存する。
-import { SAVE_VERSION } from '../core/game.js';
+import { SAVE_VERSION, sane } from '../core/game.js';
 import { TEST } from './test.js';
 
 const ID = 'moon-muncher';
@@ -12,7 +12,7 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 
 export function load() {
   const o = read(KEY, null);
-  return o && o.v === SAVE_VERSION ? o : null;
+  return o && o.v === SAVE_VERSION && sane(o) ? o : null;
 }
 export const save = (s) => write(KEY, s);
 export const wipe = () => localStorage.removeItem(KEY);
@@ -33,6 +33,6 @@ export const exportText = (s) => JSON.stringify({ game: ID, ...s });
 export function importText(text) {
   let o; try { o = JSON.parse(text); } catch { throw new Error('読み込めない文字列です。書き出した文字列を、全部はってください'); }
   if (o?.game !== ID || o.v !== SAVE_VERSION) throw new Error('このゲームの書き出しではありません');
-  delete o.game;
+  delete o.game; if (!sane(o)) throw new Error('中身がたりない文字列です。書き出した文字列を、全部はってください');
   return o;
 }

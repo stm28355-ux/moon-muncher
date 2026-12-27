@@ -1,4 +1,4 @@
-// 音：足音（どすん）・のど（ごくん）・ふくらみが節を通る木琴・チューバ・速報のチャイム。
+// 音：足音（どすん）・のど（ごくん）・通る物が節を通る木琴・チューバ・速報のチャイム。
 import { makeTune, noise, setSounds, tone } from './audio.js';
 
 const PENTA = [0, 2, 4, 7, 9], note = (n, base = 262) => base * 2 ** ((PENTA[n % 5] + 12 * Math.floor(n / 5)) / 12);

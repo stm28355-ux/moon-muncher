@@ -1,5 +1,6 @@
 // 遊び方の図。本物の絵で描く。canvas[data-fig] と canvas[data-art] を見つけて描き入れる。
 import { INK, el, f, l, poly, pt } from './art/pen.js';
+import { EXTRA } from '../core/game.js';
 import { ART, kuu } from './art/kaiju.js';
 import { FOOD } from './art/foods.js';
 import { mini } from './art/set.js';
@@ -17,9 +18,10 @@ const FIG = {
   seg: (c) => { ground(c); A(c, 'hedgehog', 70, 214, 1); l(c, el(70, 212, 48, 17), 5, '#ff4a9a'); arrow(c, 136, 176); tube(c, 250, 460, 180); S(c, 'snail', 460, 216, 0.95); S(c, 'hedgehog', 370, 216, 0.95); K(c, 268, 220, 1.15, { dir: 'l', open: 0.5 }); word(c, '節', 416, 92, 26, { font: JP_FONT }); },
   grab: (c) => { ground(c); tube(c, 110, 330, 180); S(c, 'snail', 330, 216, 0.95); S(c, 'frog', 224, 216, 0.95); K(c, 116, 220, 1.1, { dir: 'l' }); F(c, 'ichigo', 440, 128, 0.7); const p = pt('M224 160Q330 40 436 100'); c.setLineDash([12, 8]); l(c, p, 9); l(c, p, 5, '#5cd84a'); c.setLineDash([]); word(c, '×1.5', 330, 112, 28, { fill: '#ffd23c' }); },
   order: (c) => { ground(c); tube(c, 90, 450, 190); K(c, 96, 228, 1.05, { dir: 'l' }); S(c, 'frog', 210, 224, 0.95); S(c, 'bee', 320, 224, 0.95); S(c, 'snail', 440, 196, 1.05); const p = pt('M440 78C400 30 260 30 214 92m-4 -20l4 22l20 -8'); l(c, p, 9); l(c, p, 5, '#ffd23c'); },
-  tail: (c) => { ground(c); K(c, 120, 222, 1.15, { open: 0.9 }); S(c, 'pill', 240, 216, 0.95); arrow(c, 306, 176); F(c, 'moonball', 440, 134, 1); word(c, '＋5歩', 440, 178, 34, { fill: '#ffd23c' }); },
+  tail: (c) => { ground(c); K(c, 120, 222, 1.15, { open: 0.9 }); S(c, 'pill', 240, 216, 0.95); arrow(c, 306, 176); F(c, 'moonball', 440, 134, 1); word(c, `＋${EXTRA}歩`, 440, 178, 34, { fill: '#ffd23c' }); },
   gulp: (c) => { ground(c); K(c, 170, 238, 1.95, { open: 1 }); c.save(); c.translate(350, 70); c.rotate(0.12); c.beginPath(); c.rect(0, 0, 160, 110); c.clip(); mini(c, 160, 110, 'town', ['shop', 'bill', 'tower']); c.restore(); c.save(); c.translate(350, 70); c.rotate(0.12); l(c, pt('M0 0H160V110H0Z'), 5); c.restore(); },
   drop: (c) => { ground(c, '#ffe3a0'); l(c, el(160, 206, 52, 18), 5, '#fff'); c.globalAlpha = 0.55; F(c, 'boat', 160, 150, 0.9); c.globalAlpha = 1; l(c, pt('M160 160v28m-9 -9l9 9l9 -9'), 5, '#fff'); F(c, 'tug', 380, 216, 1); l(c, pt('M440 180h38m-12 -11l12 11l-12 11'), 6, '#fff'); },
+  mouth: (c) => { ground(c); K(c, 150, 236, 1.7, { open: 1, dir: 'r' }); F(c, 'rock', 330, 172, 0.8); F(c, 'hill', 350, 206, 0.9); F(c, 'forest', 330, 240, 0.8); l(c, pt('M262 120Q292 178 262 236'), 6, '#ffd23c'); word(c, '×3', 468, 150, 64, { fill: '#ffd23c' }); },
   unit: (c) => { ground(c); [['ichigo', '28g', 0.7], ['bike', '40kg', 0.8], ['house', '60t', 0.9], ['fuji', '2兆t', 1], ['pluto', '1,300京t', 1.1]].forEach(([k, t, s], i) => { F(c, k, 58 + i * 110, 212, s); tab(c, t, 58 + i * 110, 64, 15, INK); }); },
 };
 export function paint(root) {

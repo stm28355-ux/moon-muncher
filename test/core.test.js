@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_CHAIN, act, canGulp, canStep, canUndo, isStuck, newGame, nextAreas, nextTask, segmentOf } from '../src/core/game.js';
+import { EXTRA, MAX_CHAIN, act, drift, gap, mouthful, sane, canGulp, canStep, canUndo, isStuck, newGame, nextAreas, nextTask, segmentOf } from '../src/core/game.js';
 import { AREAS, KAIJU } from '../src/core/kinds.js';
 import { peek, rehearse } from '../src/core/peek.js';
-import { playThrough } from '../src/core/bot.js';
+import { PLAYERS, playThrough } from '../src/core/bot.js';
 
 const freeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
 // 小さな盤：頭は (2,3)、右 (3,3) に 60 の物。体は左へまっすぐ
@@ -36,7 +36,7 @@ test('並び順で、ふえ方がちがう（つまむ節が前だと、後ろ�
 test('節の働き：1つずつ', () => {
   assert.equal(gain(tiny([['snail']])), 90); assert.equal(gain(tiny([['bee']])), 96); assert.equal(gain(tiny([['bear']])), 120); assert.equal(gain(tiny([['bat']])), 60); assert.equal(gain(tiny([['elephant']])), 132);
   assert.equal(gain(tiny([['rabbit'], ['snail']])), 203); assert.equal(gain(tiny([['snail'], ['parrot']])), 135); assert.equal(gain(tiny([['dragon'], ['snail']])), 90); assert.equal(gain(tiny([['snail'], ['dragon']])), 135);
-  assert.equal(gain(tiny([['jelly'], ['bee']])), 132); assert.equal(Math.round(gain(tiny([['turtle']]))), 89); assert.equal(gain(tiny([['crab']], [{ x: 5, y: 2, size: 500 }])), 160); assert.equal(gain(tiny([['alien']], [{ x: 11, y: 0, size: 90 }])), 150);
+  assert.equal(gain(tiny([['jelly'], ['bee']])), 132); assert.equal(Math.round(gain(tiny([['turtle']]))), 89); assert.equal(gain(tiny([['crab']], [{ x: 5, y: 2, size: 500 }])), 160); assert.equal(gain(tiny([['alien']], [{ x: 11, y: 3, size: 90 }, { x: 11, y: 0, size: 95 }])), 150);
   assert.equal(gain(tiny([['pill']], [{ x: 11, y: 6, t: 'can', size: 30 }])), 90); assert.equal(act(tiny([['mole']]), 'r').items.some((i) => i.t === 'imo'), true); assert.equal(act(tiny([['phoenix']]), 'r').items.some((i) => i.size === 60), true);
 });
 test('どの怪獣も、働くと何かが起きる（ない時と結果がちがう）', () => {
@@ -68,11 +68,35 @@ test('まるのみ → 場所えらび → 次の場所。あまった歩数は6
   let s = { ...newGame(2), size: AREAS.pot.goal }; assert.ok(canGulp(s)); s = act(s, 'gulp'); assert.equal(s.phase, 'camp'); assert.deepEqual(nextAreas(s), ['yard', 'sand']); assert.equal(nextTask(s).id, 'camp');
   s = act(s, ['go', 'sand']); assert.equal(segmentOf(s), 1); assert.equal(s.steps, AREAS.sand.steps + 6); assert.equal(act(s, ['go', 'yard']), s);
 });
-test('しっぽをかじると5歩ふえ、節が1つへる', () => { const s = tiny([['bee'], ['snail', 2]], [], { steps: 0 }); const q = act(s, 'tail'); assert.equal(q.steps, 5); assert.equal(q.body[1].lv, 1); assert.equal(act({ ...q, steps: 0 }, 'tail').body.length, 1); });
+test('しっぽをかじると歩数がふえ、節が1つへる', () => { const s = tiny([['bee'], ['snail', 2]], [], { steps: 0 }); const q = act(s, 'tail'); assert.equal(q.steps, EXTRA); assert.equal(q.body[1].lv, 1); assert.equal(act({ ...q, steps: 0 }, 'tail').body.length, 1); });
 test('とりなおすと、場所の始まりに戻る', () => { let s = newGame(4); const a = JSON.stringify(s.items); for (const d of ['r', 'd', 'r']) s = act(s, d); s = act(s, 'retry'); assert.equal(JSON.stringify(s.items), a); assert.equal(s.stats.retry, 1); assert.equal(s.moves.length, 0); });
 test('ためし食い：並びをかえると、数が変わる', () => { const b = (...l) => l.map((k) => ({ k, lv: 1 })); assert.notEqual(rehearse(b('hedgehog', 'snail')).ratio, rehearse(b('snail', 'hedgehog')).ratio); for (const k of Object.keys(KAIJU)) assert.ok(rehearse(b(k, 'bee')).ratio > 0, k); });
 test('通しのボットが止まらずに進み、区切りごとに数えられる', () => { for (let seed = 1; seed <= 12; seed++) { const r = playThrough(seed, 600); assert.ok(r.turns > 5); assert.ok(r.segs.length >= 1); } });
 
 test('始めの1歩で、かならず何か食べられる', () => {
   for (let seed = 1; seed <= 400; seed++) { const q = newGame(seed); assert.ok(['u', 'd', 'l', 'r'].some((d) => act(q, d).size > q.size), `種${seed}`); }
+});
+test('大きな口：山なみ・火の島・宇宙では、両どなりの食べ物も口に入り、いっぺんに食べた数だけ倍になる', () => {
+  const side = [{ x: 6, y: 2, size: 20 }, { x: 6, y: 4, size: 10 }], big = (o = {}, l = side) => tiny([], l, { area: 'mount', stage: 3, ...o });
+  assert.equal(gain(tiny([], side)), 60); assert.equal(gain(big()), (60 + 20 + 10) * 3); assert.equal(gain(big({}, [side[0], { ...side[1], size: 500 }])), 80 * 2);
+  assert.equal(mouthful(big({}, [{ x: 6, y: 2, k: 'frog', size: 20 }]), 'r').length, 1); assert.equal(peek(big()).r.full, 3); // 怪獣は、正面だけ
+  const none = big(); none.items = none.items.filter((i) => i.y !== 3); assert.equal(gain(none), 60); // 正面が空でも、両どなりは食べる
+  const S = tiny([], [{ x: 5, y: 6, size: 20 }, { x: 4, y: 6, size: 20 }, { x: 6, y: 6, size: 20 }], { area: 'space', stage: 4, path: [{ x: 5, y: 0 }] }); assert.equal(mouthful(S, 'u').length, 3); // はしの向こうも
+});
+test('宇宙のはし：つまむ・動く物・怪獣も、反対のはしへ抜ける', () => {
+  const S = (l, o = {}) => tiny([['hedgehog']], l, { area: 'space', stage: 4, path: [{ x: 0, y: 3 }, { x: 0, y: 2 }], ...o }), s = S([]); s.items = [];
+  assert.deepEqual(gap(s, { x: 0, y: 0 }, { x: 11, y: 6 }), [1, 1]); assert.deepEqual(gap({ ...s, area: 'yard' }, { x: 0, y: 0 }, { x: 11, y: 6 }), [11, 6]);
+  const g = (area) => { const q = S([{ x: 11, y: 3, size: 30 }], { area, stage: area === 'space' ? 4 : 1 }); q.items = [q.items[1], { id: 5, x: 1, y: 3, t: 'seed', size: 10 }]; return act(q, 'r').items.length; }; assert.equal(g('yard'), 1); assert.equal(g('space'), 0);
+  const f = S([]); f.items = [{ id: 7, x: 11, y: 3, k: 'frog', size: 10, mv: 'flee' }]; assert.deepEqual(drift(f, f.items[0]), { x: 11, y: 2 }); assert.equal(drift({ ...f, area: 'yard' }, f.items[0]), null);
+  const c = S([]); c.items = [{ id: 8, x: 11, y: 5, t: 'comet', size: 1e30, mv: [1, 0, 1] }]; assert.equal(act(c, 'r').items[0].x, 0);
+});
+test('読み込んだ物が、遊べる形かどうか', () => {
+  let s = newGame(5); assert.ok(sane(JSON.parse(JSON.stringify(s)))); for (const d of ['r', 'd', 'l', 'u', 'r']) s = act(s, d); assert.ok(sane(JSON.parse(JSON.stringify(s))));
+  const camp = act({ ...s, size: AREAS.pot.goal }, 'gulp'); assert.ok(sane(camp)); assert.ok(sane(act(camp, ['go', 'yard'])));
+  for (const bad of [{ v: 1 }, { ...s, items: null }, { ...s, area: 'x' }, { ...s, begin: undefined }, { ...s, body: [{ k: 'x', lv: 1 }] }, { ...s, size: NaN }, { ...s, path: [] }]) assert.equal(sane(bad), false);
+});
+test('ほとんどの場所で、どの向きの札も同じ数、にはならない（手がかりだけの人。後半）', () => {
+  let pick = 0, same = 0; for (let seed = 1; seed <= 40; seed++) { let s = { ...newGame(seed) }; for (let i = 0; i < 300 && !['end', 'sleep'].includes(s.phase); i++) { if (s.phase === 'camp') { s = act(s, ['go', nextAreas(s)[i % nextAreas(s).length]]); continue; } if (canGulp(s)) { s = act(s, 'gulp'); continue; }
+    const l = Object.values(peek(s)).filter((q) => q.ok).sort((a, z) => z.gain - a.gain); if (s.stage > 2 && l[1]?.gain > 0) { pick++; if (l[1].gain > l[0].gain * 0.95) same++; } const d = s.steps > 0 ? PLAYERS['手がかりだけの人'].pick(s) : 'tail', q = d ? act(s, d) : s; if (q === s) break; s = q; } }
+  assert.ok(pick > 60, `数が足りない（${pick}）`); assert.ok(same / pick < 0.42, `${Math.round((same / pick) * 100)}%`);
 });

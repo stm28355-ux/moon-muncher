@@ -26,7 +26,7 @@ export const line = (name, desc, note = '') => `${name}：${desc}${note ? `。${
 // 大きい数：1万からは「○.○万」。小数1けたより下は切り捨てる（四捨五入だと、目当てにとどいていない数が、とどいた数と同じ字になる）
 export const man = (n) => (n < 10000 ? Math.floor(n).toLocaleString('ja-JP') : `${(Math.floor(n / 1000) / 10).toLocaleString('ja-JP')}万`);
 // 体重：g → kg → t → 万t → 億t → 兆t → 京t → 垓t → 秭t → 穣t …。いつも4けたまで。3けたで切り捨て（目当てにとどいていない数が、とどいた数と同じ字にならない）
-const UNITS = [[1e54, '極t'], [1e50, '載t'], [1e46, '正t'], [1e42, '澗t'], [1e38, '溝t'], [1e34, '穣t'], [1e30, '秭t'], [1e26, '垓t'], [1e22, '京t'], [1e18, '兆t'], [1e14, '億t'], [1e10, '万t'], [1e6, 't'], [1e3, 'kg'], [1, 'g']];
+const UNITS = [[1e74, '無量大数t'], [1e70, '不可思議t'], [1e66, '那由他t'], [1e62, '阿僧祇t'], [1e58, '恒河沙t'], [1e54, '極t'], [1e50, '載t'], [1e46, '正t'], [1e42, '澗t'], [1e38, '溝t'], [1e34, '穣t'], [1e30, '秭t'], [1e26, '垓t'], [1e22, '京t'], [1e18, '兆t'], [1e14, '億t'], [1e10, '万t'], [1e6, 't'], [1e3, 'kg'], [1, 'g']];
 export function weight(g) {
   const [u, name] = UNITS.find(([v]) => g >= v * 0.99999) ?? [1, 'g']; const v = g / u + 1e-9;
   const s = v >= 100 || u === 1 ? Math.floor(v) : Math.floor(v * 10) / 10;

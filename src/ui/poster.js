@@ -28,7 +28,7 @@ function bitten(r) {
   c.globalCompositeOperation = 'source-atop'; for (const [x, y, q] of cut) f(c, el(x, y, q + 0.075), INK); c.globalCompositeOperation = 'destination-out'; for (const [x, y, q] of cut) f(c, el(x, y, q), '#000'); return (moonPic = cv);
 }
 export const LINEUP = ['frog', 'snail', 'crab', 'elephant', 'peacock', 'dragon', 'jelly'];
-export const placeOf = (w, h) => { const u = Math.min(h / 657, w / 1100); return { u, mx: w * 0.69, my: h * 0.42, r: 205 * u, title: { x: Math.max(26 * u, w * 0.045), y: h * 0.36, s: 1.42 * u } }; };
+export const placeOf = (w, h) => { if (w < h * 0.8) { const u = Math.min(w / 590, h / 1150); return { u, mx: w * 0.42, my: h * 0.5, r: 176 * u, title: { x: w * 0.06, y: h * 0.2, s: 1.34 * u } }; } const u = Math.min(h / 657, w / 1100); return { u, mx: w * 0.69, my: h * 0.42, r: 205 * u, title: { x: Math.max(26 * u, w * 0.045), y: h * 0.36, s: 1.42 * u } }; };
 export function title(c, w, h, t, team = LINEUP) {
   const { u, mx, my, r, title: q } = placeOf(w, h); night(c, w, h); rays(c, mx, my, Math.hypot(w, h), 16, 'rgba(255,220,120,.16)', t);
   for (const [x, y, s] of [[0.06, 0.08, 1.2], [0.44, 0.1, 1], [0.93, 0.12, 1.3]]) cloud(c, x * w, y * h, s * u, t);
@@ -39,11 +39,11 @@ export function title(c, w, h, t, team = LINEUP) {
   c.fillStyle = '#4a2a8a'; c.fillRect(0, h * 0.945, w, h); l(c, pt(`M0 ${h * 0.945}H${w}`), 4);
   c.save(); c.translate(q.x, q.y); c.transform(1, -0.07, -0.16, 1, 0, 0); const wd = 292 * u, hh = 58 * u; f(c, poly(-6, -170 * u, wd, -170 * u, wd - 12, -170 * u + hh, -18, -170 * u + hh), '#ff3a5a'); l(c, poly(-6, -170 * u, wd, -170 * u, wd - 12, -170 * u + hh, -18, -170 * u + hh), 4 * u); c.font = `900 ${40 * u}px ${JP_FONT}`; c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText('月食い怪獣', 22 * u, -170 * u + hh * 0.54); c.restore();
   kuukuu(c, q.x, q.y + 62 * u, q.s, t); word(c, 'MOON MUNCHER', q.x + 270 * u, q.y + 104 * u, 27 * u, { fill: '#fff', w: 0.3 });
-  word(c, 'どんどん食べて、', q.x + 12 * u, q.y + 164 * u, 25 * u, { font: JP_FONT, align: 'left' }); word(c, 'あの月をまるのみしよう', q.x + 12 * u, q.y + 199 * u, 25 * u, { font: JP_FONT, align: 'left' });
+  word(c, 'どんどん食べて、', q.x + 12 * u, q.y + 164 * u, 25 * u, { font: JP_FONT, align: 'left' }); word(c, 'あの月をまるのみしよう', q.x + 12 * u, q.y + 199 * u, 25 * u, { font: JP_FONT, align: 'left' }); if (w < h * 0.8) word(c, '横向きにすると、大きく見えるよ', w * 0.06, hy + 152 * u, 23 * u, { font: JP_FONT, align: 'left' });
 }
 // 終わり：月をのんで、まるくなったくうくう
 export function ending(c, w, h, t, team) {
-  const u = Math.min(h / 657, w / 1000); night(c, w, h); const cx = w * 0.3, cy = h * 0.55; rays(c, cx, cy - 60 * u, Math.hypot(w, h), 18, 'rgba(255,240,150,.24)', t);
+  const tall = w < h, u = tall ? Math.min(w / 620, h / 1300) : Math.min(h / 657, w / 1000); night(c, w, h); const cx = w * (tall ? 0.5 : 0.3), cy = h * (tall ? 0.2 : 0.55); rays(c, cx, cy - 60 * u, Math.hypot(w, h), 18, 'rgba(255,240,150,.24)', t);
   for (const [x, y, s] of [[0.08, 0.1, 1.1], [0.5, 0.09, 0.9], [0.9, 0.13, 1.2]]) cloud(c, x * w, y * h, s * u, t);
   city(c, w, h, h * 0.95, u * 0.8); const pts = [[cx, cy + 60 * u]]; team.forEach((_, i) => { const a = 0.5 + i * (5.2 / Math.max(6, team.length)); pts.push([cx + Math.cos(a) * 205 * u, cy + 40 * u + Math.sin(a) * 175 * u + Math.sin(t / 400 + i) * 4]); }); body(c, team, [pts[0], ...pts.slice(1)], 104 * u);
   c.save(); c.translate(cx, cy + 172 * u); c.scale(2.75 * u, 2.75 * u * (1 + Math.sin(t / 420) * 0.012)); kuu(c, { open: 0, dir: 'r', blink: t % 3000 < 1400 }); c.restore();

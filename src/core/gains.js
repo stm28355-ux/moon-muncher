@@ -15,6 +15,6 @@ const noKaiju = (s) => { const q = { ...s, items: s.items.map((i) => (i.k ? { ..
 export const GAINS = [
   { text: '輪の光る怪獣を食べると、節になる', what: '植木ばちを歩ききった重さ（けた）', on: (n) => field(n, { area: 'pot', stage: 0 }), off: (n) => field(n, { area: 'pot', stage: 0, pick: noKaiju }) },
   { text: '前でつまんで、後ろでふやす', what: 'まちを歩ききった重さ（けた）', on: (n) => field(n, { body: TEAM, sort: sorted, pick: noKaiju }), off: (n) => field(n, { body: TEAM, pick: noKaiju }) },
-  { text: 'しっぽをかじると、5歩ふえる', what: 'まちを歩ききった重さ（けた）', on: (n) => field(n, { body: TEAM, tail: true, pick: noKaiju }), off: (n) => field(n, { body: TEAM, pick: noKaiju }) },
+  { text: 'しっぽをかじると、3歩ふえる', what: 'まちを歩ききった重さ（けた）', on: (n) => field(n, { body: TEAM, tail: true, pick: noKaiju }), off: (n) => field(n, { body: TEAM, pick: noKaiju }) },
   { text: 'あまった歩数は、6歩まで次の場所へ', what: 'まちを歩ききった重さ（けた）', on: (n) => field(n, { steps: 6 }), off: (n) => field(n) },
 ];
