@@ -77,7 +77,7 @@ async function hand() {
   const click = (sel) => p.evaluate(`(() => { const e = document.querySelector('${sel}'); if (!e) throw new Error('押す物がない：${sel.replaceAll("'", '')}'); const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden' || e.disabled) throw new Error('見えていない・押せない物を押そうとした：${sel.replaceAll("'", '')}'); e.click(); })()`, { gesture: true });
   const has = (sel) => p.evaluate(`!!document.querySelector('${sel}')`);
   const st = (js) => p.evaluate(`(() => { const s = window.__state(), v = window.__view; return ${js}; })()`);
-  const key = async (k, code = k, vk = 0) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
+  const key = async (k, code = k, vk = 0) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text: k === 'Enter' ? '\r' : k.length === 1 ? k : undefined }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
   const mouse = (type, x, y) => p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
   const spot = (n) => p.evaluate(`window.__spots()['${n}'] ?? null`);
   const calm = async () => { for (let i = 0; i < 160 && (await st('v.busy || v.zooming')); i++) await sleep(60); };
