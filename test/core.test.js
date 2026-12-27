@@ -61,3 +61,7 @@ test('しっぽをかじると5歩ふえ、節が1つへる', () => { const s = 
 test('とりなおすと、場所の始まりに戻る', () => { let s = newGame(4); const a = JSON.stringify(s.items); for (const d of ['r', 'd', 'r']) s = act(s, d); s = act(s, 'retry'); assert.equal(JSON.stringify(s.items), a); assert.equal(s.stats.retry, 1); assert.equal(s.moves.length, 0); });
 test('ためし食い：並びをかえると、数が変わる', () => { const b = (...l) => l.map((k) => ({ k, lv: 1 })); assert.notEqual(rehearse(b('hedgehog', 'snail')).ratio, rehearse(b('snail', 'hedgehog')).ratio); for (const k of Object.keys(KAIJU)) assert.ok(rehearse(b(k, 'bee')).ratio > 0, k); });
 test('通しのボットが止まらずに進み、区切りごとに数えられる', () => { for (let seed = 1; seed <= 12; seed++) { const r = playThrough(seed, 600); assert.ok(r.turns > 5); assert.ok(r.segs.length >= 1); } });
+
+test('始めの1歩で、かならず何か食べられる', () => {
+  for (let seed = 1; seed <= 400; seed++) { const q = newGame(seed); assert.ok(['u', 'd', 'l', 'r'].some((d) => act(q, d).size > q.size), `種${seed}`); }
+});

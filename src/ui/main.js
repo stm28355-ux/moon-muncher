@@ -130,7 +130,7 @@ function drawCamp() {
   $('#camp').append(parade); paint($('#camp')); picked = null; layoutParade(); rehearsal(); drawTip();
 }
 function layoutParade() { const c = $('#carts')?.getBoundingClientRect(), t = $('#tip')?.getBoundingClientRect(); if (!c || !t) return; parade.style.top = `${c.bottom + 10}px`; parade.style.height = `${Math.max(40, t.top - c.bottom - 10)}px`; }
-const row = () => { const r = parade.getBoundingClientRect(), n = s.body.length + 1, w = Math.min(r.height * 0.74, (view.w - 30) / (n + 0.35)); return { w, x0: view.w / 2 - ((n - 1) * w) / 2 + w * 0.1, y: r.top + r.height * 0.5 + w * 0.36, h: r.height }; };
+const row = () => { const r = parade.getBoundingClientRect(), n = s.body.length + 1, w = Math.min(r.height * 0.7, (view.w - 30) / (n + 0.35)); return { w, x0: view.w / 2 - ((n - 1) * w) / 2 + w * 0.1, y: r.top + r.height * 0.5 + w * 0.42, h: r.height }; };
 const placer = makePlacer(parade, {
   pick: (p) => { const q = row(), i = Math.round((p.x - q.x0) / q.w) - 1; return i >= 0 && i < s.body.length && Math.abs(p.x - q.x0 - (i + 1) * q.w) < q.w * 0.48 ? { id: s.body[i].k, x: q.x0 + (i + 1) * q.w, y: q.y, spot: i } : null; },
   spotAt: (shown) => { const q = row(), i = Math.round((shown.x - q.x0) / q.w) - 1; return i >= 0 && i < s.body.length && Math.abs(shown.y - q.y) < q.h ? i : null; },
@@ -151,8 +151,8 @@ function drawParade(c, t) {
   s.body.forEach((o, i) => { const p = at[i], z = q.w * 0.76 * (1 + 0.1 * p.lift + (cur === i ? 0.2 : 0)); if (cur === i) f(c, oval(p.x, p.y - q.w * 0.28, z * 0.62), 'rgba(255,240,140,.8)'); if (picked === o.k) l(c, oval(p.x, p.y + 2, q.w * 0.46, q.w * 0.16), 4, '#ff4a9a'); stamp(c, `#${o.k}`, p.x, p.y - 8 * p.lift, z); if (o.lv > 1) word(c, `${o.lv}`, p.x + z * 0.36, p.y - 4, q.w * 0.22, { fill: '#ffd23c' });
     tab(c, tagOf(o.k, o.lv), p.x, p.y + q.w * 0.17, Math.max(9, Math.min(15, q.w * 0.098)), INK, '#fff', 0); });
   view.drawKuu(q.x0, hy + q.w * 0.05, q.w * 0.98, { open: show && show.t < 0 ? 0.8 : 0.05, dir: 'l', blink: t % 3600 < 130 });
-  for (const [i, x, k, hot] of pop) { const px = i < 0 ? q.x0 : at[i].x; c.globalAlpha = i < 0 ? 1 : Math.min(1, (1 - k) * 3); word(c, x, px, (i < 0 ? hy : at[i].y) - q.w * (0.8 + k * 0.1), q.w * (i < 0 ? 0.24 : 0.2), { fill: hot ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; }
-  if (n) word(c, 'ためし食い', q.x0, hy - q.w * 1.04, q.w * 0.11, { font: JP_FONT, w: 0.3 });
+  for (const [i, x, k, hot] of pop) { const px = i < 0 ? q.x0 : at[i].x; c.globalAlpha = i < 0 ? 1 : Math.min(1, (1 - k) * 3); word(c, x, px, (i < 0 ? hy : at[i].y) - q.w * (i < 0 ? 0.95 : 0.8 + k * 0.1), q.w * (i < 0 ? 0.24 : 0.2), { fill: hot ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; }
+  if (n) tab(c, 'ためし食い', q.x0, hy + q.w * 0.17, Math.max(9, Math.min(15, q.w * 0.098)), '#d81e5a', '#fff', 0);
 }
 
 // ---- 始まりと終わり ----

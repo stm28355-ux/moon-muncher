@@ -67,6 +67,9 @@ export function layout(seed, area, nid = 1, route = []) {
     put({ t: f[0], size: round(size), ...(A.move?.[f[0]] ? { mv: A.move[f[0]] } : {}) }, Math.min(11, 1 + k * 10));
   }
   for (const [t, , size] of A.far ?? []) put({ t, size }, 9);
+  // 始めの1歩で、かならず何か食べられる（植木ばち。ない盤が 400回に5回あった）
+  const by = (q) => Math.abs(q.x - start.x) + Math.abs(q.y - start.y) === 1;
+  if (A.tier === 0 && !items.some((q) => by(q) && q.size <= A.start)) { const m = items.find((q) => !q.k && q.size <= A.start), c = free.find(by) ?? items.find(by); [m.x, m.y, c.x, c.y] = [c.x, c.y, m.x, m.y]; }
   return { items, nid, start, seed };
 }
 export const round = (v) => { if (v <= 0) return 0; const p = 10 ** Math.max(0, Math.floor(Math.log10(v)) - 2); return Math.round(v / p) * p; };
