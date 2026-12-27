@@ -35,7 +35,7 @@ test('並び順で、ふえ方がちがう（つまむ節が前だと、後ろ�
 });
 test('節の働き：1つずつ', () => {
   assert.equal(gain(tiny([['snail']])), 90); assert.equal(gain(tiny([['bee']])), 72); assert.equal(gain(tiny([['bear']])), 120); assert.equal(gain(tiny([['bat']])), 60); assert.equal(gain(tiny([['elephant']])), 132);
-  assert.equal(gain(tiny([['rabbit'], ['snail']])), 135); assert.equal(gain(tiny([['snail'], ['parrot']])), 135); assert.equal(gain(tiny([['dragon'], ['snail']])), 90); assert.equal(gain(tiny([['snail'], ['dragon']])), 135);
+  assert.equal(gain(tiny([['rabbit'], ['snail']])), 203); assert.equal(gain(tiny([['snail'], ['parrot']])), 135); assert.equal(gain(tiny([['dragon'], ['snail']])), 90); assert.equal(gain(tiny([['snail'], ['dragon']])), 135);
   assert.equal(gain(tiny([['jelly'], ['bee']])), 89); assert.equal(gain(tiny([['turtle']])), 72); assert.equal(gain(tiny([['crab']], [{ x: 5, y: 2, size: 500 }])), 160); assert.equal(gain(tiny([['alien']], [{ x: 11, y: 0, size: 90 }])), 150);
   assert.equal(gain(tiny([['pill']], [{ x: 11, y: 6, t: 'can', size: 30 }])), 90); assert.equal(act(tiny([['mole']]), 'r').items.some((i) => i.t === 'imo'), true); assert.equal(act(tiny([['phoenix']]), 'r').items.some((i) => i.size === 30), true);
 });

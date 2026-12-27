@@ -30,11 +30,11 @@ export const TIERS = [['pot'], ['yard', 'sand'], ['town', 'port'], ['mount', 'is
 const x = (v) => '×' + (Math.round(v * 100) / 100).toFixed(1);
 const p = (v) => Math.round(v * 1000) / 10 + '%';
 export const KAIJU = {
-  frog: { name: 'カエラ', of: 'かえる', group: 'つまむ', say: (n) => `2マス以内の、食べられる一番重い物を${n}つ、舌でつまむ`, work: (c) => { for (let i = 0; i < c.n; i++) { const it = c.near(2)[0]; if (it) c.grab(it); } } },
+  frog: { name: 'カエラ', of: 'かえる', group: 'つまむ', say: (n) => `${n + 1}マス以内の、食べられる一番重い物を${n}つ、舌でつまむ`, work: (c) => { for (let i = 0; i < c.n; i++) { const it = c.near(c.n + 1)[0]; if (it) c.grab(it); } } },
   bee: { name: 'ミツバドン', of: 'はち', group: 'ふやす', say: (n) => `ふくらみに、体重の${p(0.12 * n)}を足す`, work: (c) => c.add(0.12 * c.n) },
   snail: { name: 'マイマイン', of: 'かたつむり', group: 'ふやす', say: (n) => `ふくらみを ${x(1 + 0.5 * n)} にする`, work: (c) => c.mul(1 + 0.5 * c.n) },
   pill: { name: 'ダンゴロン', of: 'だんごむし', group: 'つまむ', say: (n) => `食べた物と同じ物を、盤のどこからでも${n + 1}つ転がして、ふくらみにまきこむ`, work: (c) => { for (const it of c.same().slice(0, c.n + 1)) c.absorb(it); } },
-  rabbit: { name: 'ウサドン', of: 'うさぎ', group: 'つなぐ', say: (n) => `すぐ後ろの節を、あと${n}回はたらかせる`, work: (c) => c.again(c.n) },
+  rabbit: { name: 'ウサドン', of: 'うさぎ', group: 'つなぐ', say: (n) => `すぐ後ろの節を、あと${n + 1}回はたらかせる`, work: (c) => c.again(c.n + 1) },
   mole: { name: 'モグラス', of: 'もぐら', group: 'つまむ', say: (n) => `となりの空きマスに、体重の40%のいもを${n}つ掘り出す`, work: (c) => { for (let i = 0; i < c.n; i++) c.dig(0.4); } },
   hedgehog: { name: 'ハリゴン', of: 'はりねずみ', group: 'つまむ', say: (n) => `2マス以内の、体重の半分より軽い物を${n + 2}つまで、1つずつつまむ`, work: (c) => { for (const it of c.near(2).filter((q) => q.size <= c.S() / 2).slice(0, c.n + 2)) c.grab(it); } },
   crab: { name: 'カニバサ', of: 'かに', group: 'つまむ', say: (n) => `2マス以内の、重すぎて食べられない物から、自分と同じ重さを${n}回ちぎり取る（1歩に1回）`, work: (c) => c.tear(2, c.n) },
@@ -58,7 +58,7 @@ export const KAIJU = {
 // 怪獣が盤に出る時の重さ（場所のはしごの、下から何割の所か。0＝start の半分、1＝一番重い食べ物）
 export const KAT = [0.02, 0.14, 0.27, 0.42, 0.57, 0.72];
 // 節の上に出す短い印（図と一緒に見る）
-const TAGS = { frog: (n) => `つまむ ${n}`, bee: (n) => `＋${p(0.12 * n)}`, snail: (n) => x(1 + 0.5 * n), pill: (n) => `同じ物 ${n + 1}`, rabbit: (n) => `後ろ もう${n}回`, mole: (n) => `いも ${n}`, hedgehog: (n) => `つまむ ${n + 2}`,
+const TAGS = { frog: (n) => `つまむ ${n}`, bee: (n) => `＋${p(0.12 * n)}`, snail: (n) => x(1 + 0.5 * n), pill: (n) => `同じ物 ${n + 1}`, rabbit: (n) => `後ろ もう${n + 1}回`, mole: (n) => `いも ${n}`, hedgehog: (n) => `つまむ ${n + 2}`,
   crab: (n) => `ちぎる ${n}`, puffer: (n) => `3回め ${x(1 + 2 * n)}`, octopus: (n) => `つまむほど ＋${p(0.08 * n)}`, goat: (n) => `まっすぐ ${x(1 + 0.8 * n)}`, bear: (n) => `口なら ${x(1 + n)}`, parrot: () => '前の まね',
   bat: (n) => `つまめば ${x(1 + 0.8 * n)}`, elephant: (n) => `重い物 ${x(1 + 1.2 * n)}`, snake: (n) => `とぐろ ＋${p(0.06 * n)}`, peacock: (n) => `節の数 ＋${p(0.12 * n)}`, eagle: () => 'まっすぐ つまむ', turtle: (n) => `残り歩数 ＋${p(0.015 * n)}`,
   phoenix: () => 'よみがえる', dragon: () => '先頭へ もどす', lizard: (n) => x(1 + 0.35 * n), alien: (n) => `吸いよせる ${n}`, jelly: (n) => `${n + 1}つに わける` };
