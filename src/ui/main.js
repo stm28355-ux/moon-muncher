@@ -59,8 +59,8 @@ function input(a) {
     if (id === 'tail') { play('tail'); view.set(s); stopped = false; const e = s.log[0]; say(`${KAIJU[e.k].name}を かじって、5歩ふえた${e.back ? '。しっぽは、また生えた' : ''}`); hud(true); return; }
     hud(true); view.run(p, s, () => { report(p); hud(true); }); return;
   }
-  if (id === 'gulp') { view.keep(); play('gulp'); rec.laps.push(Math.round((now() - lapStart) / 1000)); lapStart = now(); if (s.phase === 'end') { rec.wins++; setMax(rec, 'final', s.size); rec.fast = Math.min(rec.fast ?? 1e9, s.stats.steps); saveRecords(rec); } document.body.dataset.screen = 'gulp'; view.zoomTo('gulp', 1500, () => { go(screenFor(s)); if (s.phase === 'end') play('end'); }); return; }
-  if (id === 'go') { setTier(s.stage); view.set(s); stopped = false; document.body.dataset.screen = 'gulp'; $('#camp').hidden = true; screen = 'field'; play('cut'); view.zoomTo('enter', 1300, () => { go('field'); play('news'); }); return; }
+  if (id === 'gulp') { view.keep(); if (s.phase !== 'end') play('gulp'); rec.laps.push(Math.round((now() - lapStart) / 1000)); lapStart = now(); if (s.phase === 'end') { rec.wins++; setMax(rec, 'final', s.size); rec.fast = Math.min(rec.fast ?? 1e9, s.stats.steps); saveRecords(rec); } document.body.dataset.screen = 'gulp'; const moon = s.phase === 'end'; view.zoomTo(moon ? 'moon' : 'gulp', moon ? view.moonMs() : 1500, () => { go(screenFor(s)); if (s.phase === 'end') play('end'); }); return; }
+  if (id === 'go') { setTier(s.stage); view.set(s); stopped = false; document.body.dataset.screen = 'gulp'; $('#camp').hidden = true; screen = 'field'; play('cut'); view.zoomTo('enter', 1700, () => { if (AREAS[s.area].wrap) say('宇宙は、はしから <em>反対のはし</em>へ 抜けられる', 9000); go('field'); play('news'); }); return; }
   if (id === 'order') { play('put'); rehearsal(); drawTip(); }
 }
 // 1歩の後の一言（速報）
@@ -80,8 +80,8 @@ function hud(force = false) {
   $('#gulp').classList.toggle('ready', ready); $('#gulp').disabled = !ready; $('#gulp s').style.width = `${Math.min(100, Math.max(0, k * 100))}%`;
   put($('#gulp span'), `${s.area === 'space' ? '月' : A.name}　${weight(A.goal)}`); if (!force) return;
   $('#undo').disabled = !G.canUndo(s);
-  const stop = s.steps <= 0 && !G.canGulp(s) && !view.busy;
-  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').innerHTML = `<div class="clap"><div style="display:contents"></div></div>`; $('#cut').className = 'clap'; $('#cut').innerHTML = `<div><h2>カット！<br>月がしずんだ</h2>${z ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
+  const stuck = G.isStuck(s), stop = (stuck || (s.steps <= 0 && !G.canGulp(s))) && !view.busy;
+  if (stop && !stopped) { stopped = true; play('cut'); const z = s.body.at(-1); $('#cut').innerHTML = `<div class="clap"><div style="display:contents"></div></div>`; $('#cut').className = 'clap'; $('#cut').innerHTML = `<div><h2>カット！<br>${stuck ? '動けない' : '月がしずんだ'}</h2>${stuck ? '<button class="btn" data-main data-act="undo">1歩もどす<small>ちがう道へ</small></button>' : z ? `<button class="btn" data-main data-act="tail">しっぽをかじる<small>${KAIJU[z.k].name} −1　歩数 ＋${G.EXTRA}</small></button>` : ''}<button class="btn sub" data-act="retry">とりなおし<small>この場所の始めから</small></button></div>`; }
   $('#cut').hidden = !stop; if (!stop) stopped = false; news();
 }
 function about(cell) { // 指した物の説明
@@ -92,17 +92,17 @@ function about(cell) { // 指した物の説明
   if (i === 0) return `くうくう ${weight(s.size)}`; return null;
 }
 const NAMES = Object.fromEntries(Object.values(AREAS).flatMap((a) => [...a.foods, ...(a.far ?? [])]).map(([k, n]) => [k, n])); const foodName = (t) => NAMES[t] ?? 'いも';
-let pointed = null;
+let pointed = null, tipped = '';
 function news() {
   if (screen !== 'field') return; const t = G.nextTask(s), tip = nudge(rec.miss, s)?.tell; let html = t.need ? `${t.text} <em>${weight(t.need)}</em>` : t.text;
-  if (s.steps <= 5 && s.steps > 0 && !G.canGulp(s)) html = `月がしずむまで、あと <em>${s.steps}歩</em>。${html}`; else if (tip && t.id === 'eat') html = tip;
-  put($('#news p'), pointed ?? said ?? html); $('#news').classList.toggle('hot', !pointed && (t.id === 'gulp' || t.id === 'more' || t.id === 'stop'));
+  if (s.steps <= 5 && s.steps > 0 && !G.canGulp(s)) html = `月がしずむまで、あと <em>${s.steps}歩</em>。${html}`; else if (tip && t.id === 'eat' && !said && tipped !== `${s.stage}${tip}`) { tipped = `${s.stage}${tip}`; say(tip, 5000); }
+  put($('#news p'), pointed ?? said ?? html); $('#news').classList.toggle('hot', !pointed && (t.id === 'gulp' || t.id === 'more' || t.id === 'stop' || t.id === 'stuck'));
 }
 
 // ---- 盤の押し ----
 const stage = $('#stage'); let down = null;
 const cellAt = (e) => view.G?.pick(e.clientX, e.clientY) ?? null;
-const dirTo = (c) => { if (!c) return null; const h = s.path[0], dx = c.x - h.x, dy = c.y - h.y; return Math.abs(dx) + Math.abs(dy) === 1 ? (dx ? (dx > 0 ? 'r' : 'l') : dy > 0 ? 'd' : 'u') : null; };
+const dirTo = (c) => (c ? Object.keys(G.DIRS).find((d) => { const q = G.ahead(s, d); return q && q.x === c.x && q.y === c.y; }) ?? null : null);
 function point(c) { const d = dirTo(c); view.setHover(d); view.setFocus(c && !d && about(c) ? c : null); pointed = c ? about(c) : null; if (pointed && d && view.look4[d]?.ok && view.look4[d].pulls.length) { const m = view.look4[d], by = [...new Set(m.pulls.map((q) => KAIJU[q.k].name))].join('・'); pointed += `。${by}が ${m.pulls.length}つ つまむ`; } news(); }
 stage.addEventListener('pointerdown', (e) => { wake(); if (screen !== 'field' || e.button) return; down = { x: e.clientX, y: e.clientY, touch: e.pointerType === 'touch' }; });
 stage.addEventListener('pointerup', (e) => {
@@ -113,7 +113,7 @@ stage.addEventListener('pointerup', (e) => {
 });
 stage.addEventListener('pointercancel', () => { down = null; });
 stage.addEventListener('pointermove', (e) => { if (screen === 'field' && e.pointerType !== 'touch' && !view.busy) { const c = cellAt(e); point(c); stage.style.cursor = c && dirTo(c) && G.canStep(s, dirTo(c)) ? 'pointer' : ''; } });
-stage.addEventListener('pointerleave', () => { if (screen === 'field') point(null); });
+stage.addEventListener('pointerleave', (e) => { if (screen === 'field' && e.pointerType !== 'touch') point(null); });
 const KEYS = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r', w: 'u', s: 'd', a: 'l', d: 'r', z: 'undo', Backspace: 'undo', ' ': 'gulp' };
 addEventListener('keydown', (e) => {
   if (dialogOpen() || screen !== 'field' || e.ctrlKey || e.metaKey) return; const a = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!a) return; wake();
@@ -125,9 +125,9 @@ function padTick() { const g = pad(); if (!g || screen !== 'field' || dialogOpen
 let show = null; const parade = document.createElement('div'); parade.id = 'parade'; let picked = null;
 function drawCamp() {
   const list = G.nextAreas(s);
-  $('#camp').innerHTML = `<h2>${AREAS[s.area].name}を まるのみ！</h2><div id="carts">${list.map((a) => `<button class="cart" data-act="go:${a}"><canvas width="640" height="305"></canvas><b>${AREAS[a].name}</b><div class="who">${AREAS[a].kaiju.map((k) => `<span><canvas data-art="@${k}"></canvas>${KAIJU[k].name}</span>`).join('')}</div></button>`).join('')}</div><p id="tip"></p>`;
+  $('#camp').innerHTML = `<h2>${AREAS[s.area].name}を まるのみ！</h2><div id="carts">${list.map((a) => `<button class="cart" data-act="go:${a}"><canvas width="640" height="305"></canvas><b>${AREAS[a].name}</b><div class="who">${AREAS[a].kaiju.map((k) => `<span><canvas data-art="@${k}"></canvas>${KAIJU[k].name}</span>`).join('')}</div></button>`).join('')}</div><div id="segs"></div><p id="tip"></p>`;
   [...$('#carts').querySelectorAll('.cart > canvas')].forEach((cv, i) => mini(cv.getContext('2d'), 640, 305, list[i], AREAS[list[i]].foods.map((q) => q[0]), i + 3));
-  $('#camp').append(parade); paint($('#camp')); picked = null; layoutParade(); rehearsal(); drawTip();
+  $('#camp').append(parade); paint($('#camp')); picked = null; layoutParade(); held = null; keysOver(); rehearsal(); drawTip();
 }
 function layoutParade() { const c = $('#carts')?.getBoundingClientRect(), t = $('#tip')?.getBoundingClientRect(); if (!c || !t) return; parade.style.top = `${c.bottom + 10}px`; parade.style.height = `${Math.max(40, t.top - c.bottom - 10)}px`; }
 const row = () => { const r = parade.getBoundingClientRect(), n = s.body.length + 1, w = Math.min(r.height * 0.7, (view.w - 30) / (n + 0.35)); return { w, x0: view.w / 2 - ((n - 1) * w) / 2 + w * 0.1, y: r.top + r.height * 0.5 + w * 0.42, h: r.height }; };
@@ -137,6 +137,10 @@ const placer = makePlacer(parade, {
   holder: (i) => s.body[i]?.k ?? null, drop: (id, i) => { const from = s.body.findIndex((q) => q.k === id), idx = s.body.map((_, j) => j); [idx[from], idx[i]] = [idx[i], idx[from]]; picked = id; input(['order', idx]); },
   tap: (id) => { picked = picked === id ? null : id; if (id) play('pick'); drawTip(); },
 });
+// 矢印キーで節を選び、決定でつかむ。もう1つ選んで決定で入れかえる（見えない当たりを節の上に置く。指とマウスは placer）
+let held = null;
+function keysOver() { const q = row(); $('#segs').innerHTML = s.body.map((o, i) => `<button tabindex="-1" data-act="seg:${i}" aria-label="${KAIJU[o.k].name}"${held === i ? ' data-held' : ''} style="left:${q.x0 + (i + 0.54) * q.w}px;top:${q.y - q.w * 0.76}px;width:${q.w * 0.92}px;height:${q.w * 1.08}px"></button>`).join(''); }
+function seg(i) { if (held === null || !s.body[held]) { held = i; picked = s.body[i].k; play('pick'); drawTip(); } else { const a = held; held = null; if (a !== i) { const idx = s.body.map((_, j) => j); [idx[a], idx[i]] = [i, a]; picked = s.body[a].k; input(['order', idx]); } } const l = $('#segs').children; [...l].forEach((e, j) => e.toggleAttribute('data-held', held === j)); }
 function rehearsal() { if (!s.body.length) { show = null; return; } const r = rehearse(s.body); show = { ...r, t: -200, ev: r.log.filter((e) => e.e === 'work').slice(0, 60) }; }
 function drawTip() {
   const o = s.body.find((q) => q.k === picked);
@@ -182,7 +186,7 @@ function openSettings() {
     on('volume', 'input', (e) => { settings.volume = Number(e.target.value); keep(); play('work', 4); }); on('bgm', 'input', (e) => { settings.bgm = Number(e.target.value); keep(); });
     on('mute', 'change', (e) => { settings.mute = e.target.checked; keep(); }); on('calm', 'change', (e) => { settings.calm = e.target.checked; view.setCalm(settings.calm); keep(); });
     on('export', 'click', () => { io.value = exportText(s); io.select(); });
-    on('import', 'click', () => { try { const q = importText(io.value); closeDialog('import'); runResume(q); begin(q, { cold: true }); } catch (err) { io.value = ''; io.placeholder = err.message; } });
+    on('import', 'click', () => { try { const q = importText(io.value); view.skip(); closeDialog('import'); runResume(q); begin(q, { cold: true }); } catch (err) { io.value = ''; io.placeholder = err.message; } });
     on('playlog', 'click', exportPlaylog); on('retry2', 'click', () => { closeDialog('retry'); if (s.moves.length) input('retry'); });
     const twice = (q, text, fn) => { let armed = -1e9; const b = el.querySelector(`[data-act=${q}]`); b?.addEventListener('click', () => { if (performance.now() - armed > 3000) { armed = performance.now(); b.textContent = text; return; } fn(); }); };
     twice('reset', 'もう一度押すと消える', () => { wipe(); rec = { counts: {}, max: {}, playSec: 0, laps: [], miss: {}, seen: [], wins: 0 }; saveRecords(rec); s = null; closeDialog('reset'); fresh(); view.set(s); go('title'); });
@@ -196,8 +200,8 @@ function start(btn) {
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return; wake(); const a = el.dataset.act; if (dialogOpen() && !el.closest('.dlg')) return;
   if (a === 'gulp' || a === 'undo' || a === 'tail' || a === 'retry') { el.blur(); input(a); }
-  else if (a.startsWith('go:')) input(['go', a.slice(3)]);
-  else if (a === 'start') start(el); else if (a === 'continue') { play('cut'); begin(s); } else if (a === 'title') { closeDialog('title'); if (view.busy) view.finish(); go('title'); }
+  else if (a.startsWith('go:')) input(['go', a.slice(3)]); else if (a.startsWith('seg:')) seg(Number(a.slice(4)));
+  else if (a === 'start') start(el); else if (a === 'continue') { play('cut'); begin(s); } else if (a === 'title') { closeDialog('title'); view.skip(); if (view.busy) view.finish(); go('title'); }
   else if (a === 'help') openGlossary(); else if (a === 'zukan') openZukan(rec.seen); else if (a === 'settings') openSettings(); else if (a === 'records') openRecords();
 });
 
@@ -226,8 +230,8 @@ let after = null; s = load(); if (s) runResume(s); else fresh();
 if (TEST && SCENES[SCENE]) { after = SCENES[SCENE].setup() ?? null; runResume(s); } else { view.set(s); go('title'); }
 paint($('#tools')); after?.();
 if (!TEST) startPlaylog();
-startMenu({ on: () => (screen === 'title' ? $('#title') : screen === 'end' ? $('#end') : screen === 'camp' ? $('#carts') : !$('#cut').hidden ? $('#cut') : null) });
-addEventListener('resize', () => { if (screen === 'camp') { layoutParade(); placer.snap(); } });
+startMenu({ on: () => (screen === 'title' ? $('#title') : screen === 'end' ? $('#end') : screen === 'camp' ? $('#camp') : !$('#cut').hidden ? $('#cut') : null) });
+addEventListener('resize', () => { if (screen === 'camp') { layoutParade(); keysOver(); placer.snap(); } });
 window.__scenes = Object.entries(SCENES).map(([name, v]) => ({ name, note: v.note }));
 window.__view = view; window.__state = () => s;
 if (TEST) window.__go = (name) => { closeDialog('test'); view.skip(); after = SCENES[name].setup() ?? null; runResume(s); after?.(); };

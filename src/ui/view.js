@@ -6,7 +6,7 @@ import { fitCanvas } from './canvas.js';
 import { easeInOut, easeOut, makeFx } from './fx.js';
 import { play } from './audio.js';
 import { weight } from './format.js';
-import { INK, el, f, l, poly, pt, sprite } from './art/pen.js';
+import { INK, el, f, l, poly, pt, rc, sprite } from './art/pen.js';
 import { ART, kuu } from './art/kaiju.js';
 import { FOOD } from './art/foods.js';
 import { JP_FONT as JP, tab, word } from './letters.js';
@@ -23,7 +23,7 @@ export function stamp(c, k, x, y, s, { dim = false, alpha = 1, sx = 1, sy = 1, r
 }
 
 export function makeView(canvas) {
-  let G = null, back = null, D = null, s = null, look4 = {}, hover = null, focus = null, clock = 0, line = [], zoom = null, shown = 0, calm = false, snap = null;
+  let G = null, back = null, D = null, s = null, look4 = {}, hover = null, focus = null, clock = 0, line = [], pops = [], zoom = null, shown = 0, calm = false, snap = null;
   const fit = () => { if (!pic) return; G = geom(pic.w, pic.h); back = null; base = Math.round(Math.max(70, G.cw * 1.15 * pic.k)); };
   let pic = null; pic = fitCanvas(canvas, fit); fit();
   const ctx = pic.ctx;
@@ -35,14 +35,17 @@ export function makeView(canvas) {
   // 画面に出している形。s から作り、再生の間だけ少しずつ s に近づける
   const fresh = (q) => ({ items: new Map(q.items.map((it) => [it.id, { it, x: it.x, y: it.y, size: it.size, a: 1, z: 1 }])), body: q.body.map((o) => ({ ...o })), path: q.path, old: q.path, move: 1, size: q.size, steps: q.steps, pulse: [], bite: 0, dir: q.dir ?? 'r', q });
   const rank = (size, area) => { const A = AREAS[area], lo = Math.log(A.start * 0.4), hi = Math.log(A.foods.at(-1)[2]); return Math.max(0, Math.min(1, (Math.log(size) - lo) / (hi - lo))); };
-  const headAt = () => { const p = D.path[0], o = D.old[0], k = easeOut(D.move), A = G.at(o.x, o.y), B = G.at(p.x, p.y); return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: A.k + (B.k - A.k) * k, z: Math.max(p.y, o.y) }; };
-  const segAt = (i) => { const p = D.path[i + 1] ?? D.path.at(-1), o = D.old[Math.min(i + 1, D.old.length - 1)], k = easeOut(D.move), A = G.at(o.x, o.y), B = G.at(p.x, p.y); return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: A.k + (B.k - A.k) * k, z: p.y }; };
+  // はしから反対のはしへ抜けた2マス。A から見た外の向きを返す
+  const far = (a, z) => { if (!a || !z || !AREAS[s.area].wrap) return null; const dx = z.x - a.x, dy = z.y - a.y; return Math.abs(dx) > 2 && a.x >= 0 && z.x >= 0 ? [-Math.sign(dx), 0] : Math.abs(dy) > 2 ? [0, -Math.sign(dy)] : null; };
+  const from = (o, p) => (far(o, p) ? p : o);
+  const headAt = () => { const p = D.path[0], o = from(D.old[0], p), k = easeOut(D.move), A = G.at(o.x, o.y), B = G.at(p.x, p.y); return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: A.k + (B.k - A.k) * k, z: Math.max(p.y, o.y) }; };
+  const segAt = (i) => { const p = D.path[i + 1] ?? D.path.at(-1), o = from(D.old[Math.min(i + 1, D.old.length - 1)], p), k = easeOut(D.move), A = G.at(o.x, o.y), B = G.at(p.x, p.y); return { x: A.x + (B.x - A.x) * k, y: A.y + (B.y - A.y) * k, k: A.k + (B.k - A.k) * k, z: p.y }; };
 
   function set(q, { quiet = false } = {}) { s = q; D = fresh(q); shown = quiet ? shown : q.size; line = []; look4 = peek(q); }
   // 1手の再生。line：[時刻, すること]
   function run(p, q, done) {
     finish(); s = q; look4 = {}; const old = p.path; D = fresh(p); D.old = old; D.path = q.path.length ? q.path : p.path; D.move = 0; D.dir = q.dir ?? 'r'; D.steps = q.steps;
-    let t = 0; const at = (ms, fn) => line.push([ms, fn]); line = [];
+    let t = 0; const at = (ms, fn) => line.push([ms, fn]); line = []; pops = [];
     const works = q.log.filter((e) => e.e === 'work').length, sum = q.log.find((e) => e.e === 'sum'); let n = 0;
     const step = works > 10 ? Math.max(9, Math.min(80, 1500 / works)) : 95;
     at(0, () => play('step'));
@@ -68,12 +71,16 @@ export function makeView(canvas) {
     for (const it of e.put ?? []) D.items.set(it.id, { it, x: it.x, y: it.y, size: it.size, a: 1, z: 1, fall: 0.6 });
     const plus = ['bee', 'octopus', 'snake', 'turtle', 'pill'].includes(e.as ?? e.k); const r = plus ? 1 + (e.v1 - e.v0) / D.size : e.v1 / e.v0; let t = '';
     if (plus && e.v1 > e.v0) t = `＋${weight(e.v1 - e.v0)}`; else if (r > 1.004) t = `×${r >= 100 ? Math.round(r) : r.toFixed(1)}`; else if (e.loop) t = 'もどす'; else if (e.split) t = `${e.split}つに`; else if (KAIJU[e.k].group === 'つなぐ' && e.k !== 'parrot') t = 'もう一回';
-    if (t && m < 60) fx.add({ x: at.x, y: at.y - at.k * 0.95 - (m % 3) * 9, vy: -42, ms: 640, draw: (c, v) => { c.globalAlpha = v.out; word(c, t, v.x, v.y, Math.min(30, G.cw * 0.27) * (1 + Math.max(0, 0.4 - v.k * 4)), { fill: r >= (plus ? 1.5 : 3) ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; } });
+    const o = (pops[e.i] ??= { n: 0, sum: 0 }), got2 = e.got.reduce((q, it) => q + it.size, 0) + (e.tear ?? []).reduce((q, it) => q + it.v, 0); o.n++; o.sum += Math.max(0, e.v1 - e.v0) + (e.k === 'pill' ? 0 : got2); o.at = clock; o.hot = o.hot || r >= (plus ? 1.5 : 3); o.text = o.n > 1 && o.sum > 0 ? `＋${weight(o.sum)}` : t || (got2 ? `＋${weight(got2)}` : o.text);
+  }
+  function drawPops(c) {
+    const used = []; pops.forEach((o, i) => { const age = clock - o.at; if (!o.text || age > 700) return; const p = segAt(i), z = Math.min(26, G.cw * 0.23); let y = p.y - p.k * 0.92; while (used.some((q) => Math.abs(q.x - p.x) < p.k * 0.95 && Math.abs(q.y - y) < z * 1.1)) y -= z * 1.15; used.push({ x: p.x, y }); c.globalAlpha = Math.min(1, (700 - age) / 250); word(c, o.text, p.x, y, z * (1 + Math.max(0, 0.3 - age / 300)), { fill: o.hot ? '#ffd23c' : '#fff' }); c.globalAlpha = 1; });
   }
   function total(e, ratio) {
     const h = headAt(), hot = ratio >= 1; play(hot ? 'big' : 'gain'); if (hot && !calm) fx.shake(Math.min(12, 4 + ratio * 1.5));
     const px = Math.min(G.cw * 0.62, G.cw * (0.27 + Math.min(0.35, ratio * 0.12)));
-    fx.add({ x: Math.max(G.cw * 1.4, Math.min(pic.w - G.cw * 1.4, h.x)), y: Math.max(40, h.y - h.k * 1.25), vy: -26, ms: 1000 + Math.min(500, ratio * 200), draw: (c, v) => { c.globalAlpha = v.out; const z = 1 + Math.max(0, 0.5 - v.k * 5); word(c, `＋${weight(e.total)}`, v.x, v.y, px * z, { fill: hot ? '#ffd23c' : '#fff' }); if (e.count > 1) word(c, `${e.count}連鎖`, v.x, v.y - px * 0.95 * z, px * 0.58 * z, { fill: '#ff8ac0' }); c.globalAlpha = 1; } });
+    const mo = moonAt(G, D.steps / (AREAS[s.area].steps + 6)), under = h.y - h.k * 1.5 < G.y0 && Math.abs(h.x - mo.x) < G.cw * 2.2;
+    fx.add({ x: Math.max(G.cw * 1.4, Math.min(pic.w - G.cw * 1.4, h.x)), y: under ? h.y + h.k * 1.1 : Math.max(40, h.y - h.k * 1.25), vy: -26, ms: 1000 + Math.min(500, ratio * 200), draw: (c, v) => { c.globalAlpha = v.out; const z = 1 + Math.max(0, 0.5 - v.k * 5); word(c, `＋${weight(e.total)}`, v.x, v.y, px * z, { fill: hot ? '#ffd23c' : '#fff' }); if (e.count > 1) word(c, `${e.count}連鎖`, v.x, v.y - px * 0.95 * z, px * 0.58 * z, { fill: '#ff8ac0' }); c.globalAlpha = 1; } });
     if (hot) fx.burst(14, (r) => ({ x: h.x, y: h.y - h.k * 0.4, vx: (r() - 0.5) * 560, vy: -120 - r() * 300, g: 700, ms: 700, draw: (c, v) => { const q = poly(v.x, v.y - 9, v.x + 3, v.y - 3, v.x + 9, v.y, v.x + 3, v.y + 3, v.x, v.y + 9, v.x - 3, v.y + 3, v.x - 9, v.y, v.x - 3, v.y - 3); f(c, q, '#ffd23c'); l(c, q, 2); } }));
   }
   function grow(e, q) { play('grow'); D.body = q.body.map((o) => ({ ...o })); D.path = q.path; D.pulse[e.i] = 1.8; const p = segAt(e.i); puff(p, 12, '#ff8ac0'); fx.add({ x: p.x, y: p.y - p.k, vy: -30, ms: 1100, draw: (c, v) => { c.globalAlpha = v.out; word(c, e.lv > 1 ? `${KAIJU[e.k].name} そだった` : KAIJU[e.k].name, v.x, v.y, G.cw * 0.26, { fill: '#ff8ac0', font: JP }); c.globalAlpha = 1; } }); }
@@ -90,6 +97,7 @@ export function makeView(canvas) {
   }
   function drawBoard(c, t, hud) {
     const area = s.area, live = !line.length && s.phase === 'field', can = (o) => o.size <= D.size;
+    if (AREAS[area].wrap) { const a = G.at(-0.5, 0), z = G.at(11.5, 0), b = G.at(-0.5, 6), y = G.at(11.5, 6), g = pt(`M${a.x} ${G.y0 + 5}L${z.x} ${G.y0 + 5}L${y.x + 6} ${G.y1 - 6}L${b.x - 6} ${G.y1 - 6}Z`); c.save(); c.setLineDash([16, 12]); c.lineDashOffset = -t / 30; l(c, g, 4, 'rgba(120,235,255,.85)'); c.restore(); }
     // 足もとの印：食べられる物は明るい輪、怪獣は回る輪
     for (const o of D.items.values()) {
       const p = pos(o), k = p.k; if (o.fall !== undefined && o.fall < 1) continue;
@@ -99,7 +107,7 @@ export function makeView(canvas) {
     for (const n of (live && s.next) || []) { const p = G.at(n.x, n.y); l(c, el(p.x, p.y - p.k * 0.04, p.k * 0.34, p.k * 0.15), 2.4, '#fff'); stamp(c, n.t, p.x, p.y - p.k * (0.15 + 0.06 * Math.sin(t / 260)), p.k * 0.55, { alpha: 0.5 }); const y = p.y - p.k * 0.86; l(c, pt(`M${p.x} ${y}v${p.k * 0.16}m-5 -5l5 5l5 -5`), 3, '#fff'); }
     // 体の管
     const pts = [headAt(), ...D.body.map((_, i) => segAt(i))];
-    for (const [w, col] of [[0.5, INK], [0.4, '#ff5a9e']]) for (let i = 1; i < pts.length; i++) { const [A, Z] = [pts[i - 1], pts[i]]; if (Math.hypot(A.x - Z.x, A.y - Z.y) > 2) l(c, pt(`M${A.x} ${A.y - A.k * 0.26}L${Z.x} ${Z.y - Z.k * 0.26}`), A.k * w, col); }
+    for (const [w, col] of [[0.5, INK], [0.4, '#ff5a9e']]) for (let i = 1; i < pts.length; i++) { const [A, Z] = [pts[i - 1], pts[i]], cut = far(D.path[i - 1], D.path[Math.min(i, D.path.length - 1)]); if (cut) { const [ux, uy] = cut; for (const [q, g] of [[A, 1], [Z, -1]]) l(c, pt(`M${q.x} ${q.y - q.k * 0.26}l${ux * g * q.k * 0.62} ${uy * g * q.k * 0.5}`), q.k * w, col); } else if (Math.hypot(A.x - Z.x, A.y - Z.y) > 2) l(c, pt(`M${A.x} ${A.y - A.k * 0.26}L${Z.x} ${Z.y - Z.k * 0.26}`), A.k * w, col); }
     const list = [];
     for (const o of D.items.values()) list.push({ z: o.y + 0.02, fn: () => item(c, o, t, can(o), area) });
     pts.slice(1).forEach((p, i) => list.push({ z: p.z + 0.1 - i * 0.001, fn: () => seg(c, p, i, t) }));
@@ -134,7 +142,7 @@ export function makeView(canvas) {
       const [dx, dy] = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[m.d], ax = h.x + dx * (h.k * 0.68 + bob), ay = m.d === 'u' ? h.y - h.k * 1.17 - bob : m.d === 'd' ? h.y + h.k * 0.24 + bob : h.y - h.k * 0.32, z = G.cw * 0.115;
       if (on) l(c, el(p.x, p.y - p.k * 0.03, p.k * 0.47, p.k * 0.23), 4.5, '#ffd23c');
       const a = poly(ax + dx * z, ay + dy * z, ax - dx * z * 0.6 + dy * z, ay - dy * z * 0.6 + dx * z, ax - dx * z * 0.6 - dy * z, ay - dy * z * 0.6 - dx * z); f(c, a, m.gain ? '#ffd23c' : '#fff'); l(c, a, 3);
-      if (m.gain) { const hot = m.ratio >= 1, y = p.y + p.k * 0.05; tab(c, `＋${weight(m.gain)}`, p.x, y, Math.max(11, p.k * (hot ? 0.21 : 0.165)), hot ? '#ffd23c' : m.grow ? '#ff5a9e' : '#fff', hot ? INK : m.grow ? '#fff' : INK); if (m.count > 1) tab(c, `${m.count}連鎖`, p.x, y - p.k * (hot ? 0.24 : 0.2), Math.max(9, p.k * 0.12), INK, '#fff', 0); }
+      if (m.gain) { const hot = m.ratio >= 1, y = p.y + p.k * 0.13; tab(c, `＋${weight(m.gain)}`, p.x, y, Math.max(11, p.k * (hot ? 0.21 : 0.165)), hot ? '#ffd23c' : '#fff', INK); const up = y - p.k * (hot ? 0.23 : 0.19), px = Math.max(10, p.k * 0.125); if (m.grow) tab(c, m.grow.lv > 1 ? '節が そだつ' : '節が ふえる', p.x, up, px, '#ff3a8a', '#fff', 0); else if (m.count > 1) tab(c, `${m.count}連鎖`, p.x, up, px, INK, '#fff', 0); }
     }
     if (focus) l(c, el(G.at(focus.x, focus.y).x, G.at(focus.x, focus.y).y - 3, h.k * 0.47, h.k * 0.22), 3, '#fff');
   }
@@ -147,6 +155,31 @@ export function makeView(canvas) {
     shown = Math.abs(Math.log(D.size / shown)) < 0.01 ? D.size : Math.exp(Math.log(shown) + (Math.log(D.size) - Math.log(shown)) * Math.min(1, dt / 90));
     fx.step(dt); if (zoom) { zoom.t += dt; if (zoom.t >= zoom.ms) { const z = zoom; zoom = null; z.done?.(); } }
   }
+  // 一番の見せ場：月を3口かじって、残りをのみこみ、大きなふくらみが体の節を通る（宇宙のまるのみだけ）
+  const BITES = [650, 1150, 1650], SWALLOW = 2150, PASS = 2750; let beat = 0;
+  function moonBeats(t, n) { // 音とゆれ。1つの時刻に1回だけ
+    const l3 = [...BITES.map((q) => [q, () => { play('bite'); fx.shake(9); }]), [SWALLOW + 420, () => { play('gulp'); fx.shake(16); }], ...Array.from({ length: n }, (_, i) => [PASS + i * 130, () => play('work', i * 2)]), [PASS + n * 130 + 60, () => { play('big'); fx.shake(12); }]];
+    while (beat < l3.length && t >= l3[beat][0]) l3[beat++][1]();
+  }
+  function drawMoon(c, t) {
+    const w = pic.w, h = pic.h, n = s.body.length, u = Math.min(w / 1366, h / 657) * 1.0, o = fx.offset(); moonBeats(t, n);
+    c.save(); c.drawImage(bg('space').sky, 0, 0, w, h * 3.4); c.fillStyle = 'rgba(40,16,90,.35)'; c.fillRect(0, 0, w, h); c.translate(o.x, o.y);
+    for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.283 + t / 5200, R = Math.max(w, h); f(c, poly(w * 0.66, h * 0.34, w * 0.66 + Math.cos(a) * R, h * 0.34 + Math.sin(a) * R, w * 0.66 + Math.cos(a + 0.1) * R, h * 0.34 + Math.sin(a + 0.1) * R), 'rgba(255,240,180,.07)'); }
+    const come = easeOut(Math.min(1, t / 520)), hx = w * 0.5, hy = h * (1.5 - 0.62 * come), z = 330 * u, done = Math.max(0, (t - SWALLOW) / 420), near = BITES.find((q) => t < q + 200) ?? 0, k = near ? Math.max(0, 1 - Math.abs(t - near + 60) / 260) : 0;
+    // 体：頭の左へ、節がならぶ。ふくらみが通ると光る
+    const gap = Math.min(150 * u, (hx - 30 * u) / Math.max(1, n)), at = (i) => ({ x: hx - 120 * u - gap * (i + 0.3), y: hy - 40 * u + Math.sin(i * 0.9 + t / 500) * 10 * u }), run = (t - PASS) / 130;
+    for (const [q, col] of [[0.62, INK], [0.52, '#ff5a9e']]) l(c, pt(`M${hx} ${hy - 60 * u}${s.body.map((_, i) => `L${at(i).x} ${at(i).y - 40 * u}`).join('')}`), 150 * u * q, col);
+    s.body.map((b, i) => [b, i]).reverse().forEach(([b, i]) => { const p = at(i), g = Math.max(0, 1 - Math.abs(run - i) / 1.1); if (g) f(c, el(p.x, p.y - 40 * u, 95 * u * g, 95 * u * g), 'rgba(255,240,140,.75)'); stamp(c, `#${b.k}`, p.x, p.y + 12 * u, 128 * u * (1 + g * 0.6)); });
+    // 月：かじられて、口へ落ちる
+    const R = h * 0.27, fall = easeInOut(Math.min(1, done)), mx = w * 0.66 + (hx + 40 * u - w * 0.66) * fall, my = h * 0.34 + (hy - 120 * u - h * 0.34) * fall, eaten = BITES.filter((q) => t >= q).length;
+    const moonPic = () => { const q = Math.ceil(R * 2.4), cv = document.createElement('canvas'); cv.width = cv.height = q * pic.k; const g = cv.getContext('2d'); g.scale(pic.k, pic.k); moon(g, q / 2, q / 2, R, 0); for (const [bx, by, br] of [[-0.75, 0.62, 0.5], [-0.98, -0.08, 0.42], [-0.2, 0.98, 0.44]].slice(0, eaten)) { const p = el(q / 2 + bx * R, q / 2 + by * R, br * R, br * R); g.globalCompositeOperation = 'source-atop'; l(g, p, R * 0.09, INK); g.globalCompositeOperation = 'destination-out'; f(g, p, '#000'); g.globalCompositeOperation = 'source-over'; } return { cv, q }; };
+    if (done < 1) { if (drawMoon.n !== eaten || !drawMoon.p || drawMoon.R !== R) { drawMoon.p = moonPic(); drawMoon.n = eaten; drawMoon.R = R; } const { cv, q } = drawMoon.p, sc = 1 - 0.82 * fall; c.save(); c.translate(mx, my); c.rotate(fall * -1.4); c.scale(sc, sc); c.drawImage(cv, -q / 2, -q / 2, q, q); c.restore(); for (const b of BITES) { const a = (t - b) / 420; if (a > 0 && a < 1) for (let i = 0; i < 9; i++) { const g = i * 0.7 + b, x = w * 0.66 - R * 0.6 + Math.cos(g) * 130 * u * a, y = h * 0.34 + R * 0.45 + Math.sin(g) * 90 * u * a + 160 * u * a * a; const p = el(x, y, 11 * u * (1 - a) + 1); f(c, p, '#fff3b0'); l(c, p, 2); } } }
+    const open = done > 0 ? (done < 1 ? 1 : 0) : k > 0 ? (t < near - 40 ? k : k * 0.2) : 0.35, sq = done >= 1 ? Math.sin(Math.min(1, (t - SWALLOW - 420) / 260) * Math.PI) * 0.14 : 0;
+    c.save(); c.translate(hx + 60 * u * k, hy - 40 * u * k); c.rotate(-0.12 * k); c.scale((z / 100) * (1 + sq), (z / 100) * (1 - sq)); kuu(c, { open, dir: 'r' }); c.restore();
+    if (run > n) { const a = Math.min(1, (run - n) / 2), q = 1 + Math.max(0, 0.4 - (run - n) * 0.12); c.globalAlpha = a; word(c, '月を まるのみ！', w * 0.68, h * 0.3, 74 * u * q, { font: JP, fill: '#ffd23c' }); word(c, `＋${weight(AREAS.space.goal)}`, w * 0.68, h * 0.44, 52 * u * q, { fill: '#fff' }); c.globalAlpha = 1; }
+    c.restore();
+  }
+  const moonMs = () => PASS + s.body.length * 130 + 1500;
   function draw() {
     if (!D || !G) return; const c = ctx; c.clearRect(0, 0, pic.w, pic.h); const o = fx.offset();
     if (zoom?.kind === 'gulp') { // 場所ごと口の中へ
@@ -154,18 +187,19 @@ export function makeView(canvas) {
       const R = pic.h * (0.25 + 0.85 * easeOut(Math.min(1, k * 1.6))) / 100; c.save(); c.translate(mx, pic.h * 1.02); c.scale(R, R * (k > 0.8 ? 1 + Math.sin((k - 0.8) * 30) * 0.05 : 1)); kuu(c, { open: k < 0.78 ? 1 : 0, dir: 'r' }); c.restore();
       if (k < 0.78) { c.save(); c.translate(mx, my); c.rotate(e * 2.4); c.scale(z, z); c.drawImage(snap, -pic.w / 2, -my, pic.w, pic.h); c.restore(); } return;
     }
+    if (zoom?.kind === 'moon') { drawMoon(c, zoom.t, zoom.ms); return; }
     if (zoom?.kind === 'enter') { // 前の場所が、次の盤の1マスになる
-      const k = easeInOut(Math.min(1, zoom.t / zoom.ms)), p = G.at(s.path[0].x, s.path[0].y), cell = p.k, z = Math.exp(Math.log(pic.w / cell) * (1 - k));
+      const u = zoom.t / zoom.ms, k = easeInOut(Math.min(1, u / 0.72)), p = G.at(s.path[0].x, s.path[0].y), cell = p.k, z = Math.exp(Math.log(pic.w / cell) * (1 - k));
       c.save(); c.translate(p.x + (pic.w / 2 - p.x) * (1 - k), p.y + (pic.h * 0.75 - p.y) * (1 - k)); c.scale(z, z); c.translate(-p.x, -p.y); const items = D; drawField(c, clock, { hud: false }); void items;
-      if (snap && k < 0.93) { const h = cell * pic.h / pic.w; c.globalAlpha = Math.min(1, (1 - k) * 5); c.drawImage(snap, p.x - cell / 2, p.y - h * 0.86, cell, h); c.globalAlpha = 1; } c.restore(); return;
+      if (snap && u < 0.97) { const q = u < 0.8 ? 1 : Math.max(0, 1 - (u - 0.8) / 0.16), wd = cell * (1 + 0.45 * k) * q, h = wd * pic.h / pic.w, y = p.y - h * 0.86 - cell * 0.12 * k; c.drawImage(snap, p.x - wd / 2, y, wd, h); l(c, rc(p.x - wd / 2, y, wd, h, 3), 3 * k * q + 0.01); } c.restore(); return;
     }
-    c.save(); c.translate(o.x, o.y); drawField(c, clock); fx.draw(c); c.restore();
+    c.save(); c.translate(o.x, o.y); drawField(c, clock); drawPops(c); fx.draw(c); c.restore();
   }
   return {
     get G() { return G; }, get w() { return pic.w; }, get h() { return pic.h; }, get k() { return pic.k; }, ctx, get busy() { return line.length > 0; }, get zooming() { return !!zoom; }, get clock() { return clock; }, get size() { return shown; }, get look4() { return look4; }, get state() { return s; },
     set, run, finish, step, draw, setHover(d) { hover = d; }, get hover() { return hover; }, setFocus(p) { focus = p; }, setCalm(v) { calm = v; fx.setCalm(v); },
     keep() { const cv = document.createElement('canvas'); cv.width = canvas.width; cv.height = canvas.height; const c = cv.getContext('2d'); c.scale(pic.k, pic.k); const h = hover; hover = null; drawField(c, clock, { hud: false }); hover = h; snap = cv; },
-    zoomTo(kind, ms, done) { zoom = { kind, ms: calm ? 1 : ms, t: 0, done }; }, skip() { if (zoom) { const z = zoom; zoom = null; z.done?.(); } },
+    moonMs, zoomTo(kind, ms, done) { beat = 0; zoom = { kind, ms: calm && kind !== 'moon' ? 1 : ms, t: 0, done }; }, skip() { if (zoom) { const z = zoom; zoom = null; z.done?.(); } },
     drawKuu(x, y, z, o) { ctx.save(); ctx.translate(x, y); ctx.scale(z / 100, z / 100); kuu(ctx, o); ctx.restore(); }, tag: tagOf,
   };
 }

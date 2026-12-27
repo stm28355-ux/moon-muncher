@@ -77,7 +77,7 @@ async function hand() {
   const key = async (k, code = k, vk = 0) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key: k, code, windowsVirtualKeyCode: vk, text: k.length === 1 ? k : undefined }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key: k, code, windowsVirtualKeyCode: vk }); };
   const mouse = (type, x, y) => p.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
   const spot = (n) => p.evaluate(`window.__spots()['${n}'] ?? null`);
-  const calm = async () => { for (let i = 0; i < 60 && (await st('v.busy || v.zooming')); i++) await sleep(60); };
+  const calm = async () => { for (let i = 0; i < 160 && (await st('v.busy || v.zooming')); i++) await sleep(60); };
   await p.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 657, deviceScaleFactor: 1, mobile: false });
   return { p, open, click, has, st, key, mouse, spot, calm };
 }
